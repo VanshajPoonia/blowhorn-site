@@ -482,6 +482,8 @@ a.tag-chip {
   aspect-ratio: 16 / 9;
   object-fit: cover;
 }
+/* Cast art keeps its black ground, as in .role-art. */
+.article-card-poster.is-cover { background: var(--near-black); }
 .article-card-play { font-size: 0.7em; }
 @media (min-width: 640px) {
   .article-card.has-poster:not(.is-featured) { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); }
