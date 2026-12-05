@@ -7,6 +7,9 @@ date: 2026-11-24
 author: "Blowhorn team"
 tags: ["platform-rules"]
 column: "desk-of-the-general"
+cover:
+  src: "assets/brand/cast/sleeper-cell-bot-radar.webp"
+  alt: "Sleeper Cell, a black-faced sheep in a watch cap and teal monocle, crouched behind a padlock shield and aiming a radar at a bot that glows red"
 ---
 
 Free pages and commercial bot products do not publish one shared checklist. They publish different readings of the same browser. The notes below use one set of signal groups so those readings can sit in one matrix. Every figure is the figure on the page that stated it. The pages were fetched on November 24, 2026.
