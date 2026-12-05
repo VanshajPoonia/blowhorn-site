@@ -6,6 +6,9 @@ author: "Blowhorn team"
 layout: article
 tags: ["in-product-intelligence"]
 column: "desk-of-the-general"
+cover:
+  src: "assets/brand/cast/mouse-marine-base.webp"
+  alt: "Mouse Marine, a mallard in a green beret holding a cursor spear, riding a gold trackball on a small tank"
 ---
 
 Blowhorn is free during early access, and paid plans are not set yet. What follows is written for the paid plans as planned, so read it as the shape of the deal to come. The shape is simple, and the General has read it twice, which is once more than necessary.
