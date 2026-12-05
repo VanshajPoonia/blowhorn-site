@@ -2,6 +2,7 @@
   The default image is site.Params.og (hugo.toml), the 1200x630 horizontal
   Crowhorn lockup. A page keeps its own image when it sets Params.images,
   Params.image or Params.og_image, when it is a video page with a poster,
+  when it sets Params.cover (src and alt, the cast art on its card and hero),
   or when it is a role, use-case or solution page whose art comes from the
   data file (issue #703, #699). */ -}}
 {{- $page := . -}}
@@ -18,6 +19,9 @@
   {{- end }}
   {{- if not $image }}
     {{- with $page.Params.poster }}{{ $image = . }}{{ end }}
+  {{- end }}
+  {{- if not $image }}
+    {{- with $page.Params.cover }}{{ $image = .src }}{{ $alt = .alt | default "" }}{{ end }}
   {{- end }}
 {{- end }}
 {{- $kind := "" -}}

@@ -500,6 +500,16 @@ a.tag-chip {
 }
 .article-video { margin: 20px 0 24px; }
 .article-video video { width: 100%; height: auto; display: block; }
+/* An article's hero art: the frame of .tag-art and .role-art. */
+.article-cover { margin: var(--space-6) 0; max-width: 40rem; }
+.article-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  background: var(--near-black);
+}
 
 /* Server-rendered pager (Hugo paginator). */
 .pager {
