@@ -27,6 +27,14 @@ tags: ["in-product-intelligence"]
 # "boot-camp" (From Boot Camp), "from-the-field" (From the Field).
 # Feeds carry it as a "column:<value>" category element.
 column: "boot-camp"
+# Optional: cast art for the index card, the article hero and the
+# share image. Use a file already under static/assets/brand/cast/,
+# unchanged (see LICENSES.md there), and its approved alt text. To
+# swap the art later, change src and alt here and nothing else. A tip
+# with a video uses its poster instead.
+# cover:
+#   src: "assets/brand/cast/<character>.webp"
+#   alt: "Who is in the scene and what they are doing."
 # Tips only (tag "tips"): required. The tip's place in the desktop
 # app's bundled curriculum order - the next free integer.
 # tipOrder: 7

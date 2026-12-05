@@ -56,6 +56,12 @@ Copy `template-article.md`. Every field in it is required:
   carries one; the feeds carry it as a `column:<value>` category
   element, and the desktop app labels pieces by it.
 
+Optional: `cover`, a `src` and an `alt` for cast art from
+`static/assets/brand/cast/`, copied unchanged as that folder's `LICENSES.md`
+asks. It shows on the index card, as the article's hero and as its Open
+Graph image. To change the art later, edit those two lines and nothing else.
+A tip with a video uses its poster instead.
+
 ### Tips: two more required fields
 
 A tip (an article tagged `tips`) also carries:
