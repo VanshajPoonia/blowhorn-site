@@ -318,22 +318,25 @@
         <aside class="download-requirements" aria-labelledby="requirements-title">
           <div>
             <p class="label">What you need</p>
-            <h2 id="requirements-title" class="h3">Desktop app and browser requirements</h2>
+            <h2 id="requirements-title" class="h3">{{ if $windows }}A Mac or Windows computer{{ else }}A Mac{{ end }}, Google Chrome, and your social profiles</h2>
             <p class="caption muted download-requirements-note">Requires macOS 13 or newer and Google Chrome 142 or newer for the Mac app. <a href="{{ "docs/reference/requirements/" | relURL }}">Mac system requirements</a></p>
           </div>
           <ul class="download-requirements-list">
             <li>
-              <strong>Desktop app</strong>
-              <span>macOS 13 or newer</span>
-              {{- if $windows }}
-              <span>{{ $windowsMinimum }} (Preview)</span>
-              <a href="{{ $windowsGuide }}">Windows Preview install guide</a>
-              {{- end }}
+              <strong>macOS</strong>
+              <span>13 or newer</span>
+              <a class="caption" href="{{ "docs/how-to/set-up/install-the-app/#download" | relURL }}">Verify the macOS download</a>
             </li>
+            {{- if $windows }}
+            <li>
+              <strong>Windows (Preview)</strong>
+              <span>{{ $windowsMinimum }}</span>
+              <a class="caption" href="{{ $windowsGuide }}">Windows Preview install guide</a>
+            </li>
+            {{- end }}
             <li><strong>Google Chrome</strong><span>142 or newer</span></li>
             <li><strong>Profiles</strong><span>As many as you want</span></li>
           </ul>
-          <p class="caption muted download-verify"><a href="{{ "docs/how-to/set-up/install-the-app/#download" | relURL }}">Verify the macOS download</a></p>
         </aside>
       </div>
     </main>

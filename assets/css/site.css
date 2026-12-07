@@ -1519,11 +1519,18 @@ html[data-hero-art="fan"] .platforms-fan { display: none; }
   gap: var(--space-1);
 }
 .download-requirements-list span { color: var(--ink-muted); }
-.download-verify a { color: var(--ink-muted); }
-.download-verify a:hover { color: var(--link); }
-@media (min-width: 900px) {
-  .download-requirements { grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 2fr); align-items: center; }
-  .download-requirements-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 560px) {
+  .download-requirements-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 820px) {
+  .download-requirements-list {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+@media (min-width: 1080px) {
+  .download-requirements { grid-template-columns: minmax(0, 3fr) minmax(0, 7fr); align-items: center; }
 }
 
 /* Windows has two states (layouts/download.html). With data/download.json's
