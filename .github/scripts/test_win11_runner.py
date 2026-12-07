@@ -205,6 +205,36 @@ class BuildFlowTest(unittest.TestCase):
         self.assertEqual(self.run_build(gh), 0)
         self.assertEqual(gh.deleted, [42])
 
+    def test_a_run_whose_jobs_are_not_listed_yet_is_asked_again(self):
+        gh = FakeGitHub()
+        answers = [w.NotFound("gh api .../jobs failed: HTTP 404")]
+        real = gh.jobs
+
+        def jobs(run_id):
+            if answers:
+                raise answers.pop()
+            return real(run_id)
+
+        gh.jobs = jobs
+        self.assertEqual(self.run_build(gh), 0)
+
+    def test_an_error_before_the_runner_cancels_the_run_even_when_its_jobs_cannot_be_read(self):
+        gh = FakeGitHub()
+        listings = [[job()]]
+
+        def jobs(run_id):
+            if listings:
+                return listings.pop()
+            raise w.Win11Error("unreadable")
+
+        def waiting_jobs():
+            raise w.Win11Error("boom")
+
+        gh.jobs, gh.waiting_jobs = jobs, waiting_jobs
+        with self.assertRaisesRegex(w.Win11Error, "boom"):
+            self.run_build(gh)
+        self.assertEqual(gh.cancelled, ["555"])
+
     def test_a_failed_run_exits_nonzero(self):
         gh = FakeGitHub()
         gh.run_info = lambda run_id: {"status": "completed", "conclusion": "failure"}

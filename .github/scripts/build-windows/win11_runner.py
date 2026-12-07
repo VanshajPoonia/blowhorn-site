@@ -66,6 +66,10 @@ class Win11Error(RuntimeError):
     pass
 
 
+class NotFound(Win11Error):
+    """A 404: a run's jobs are not listed for a few seconds after the dispatch creates it."""
+
+
 def log(message: str) -> None:
     print(f"win11-build: {message}", flush=True)
 
@@ -123,7 +127,8 @@ class GitHub:
     def api(self, path: str, *args: str) -> dict:
         done = self.run(["gh", "api", *args, path], capture_output=True, text=True)
         if done.returncode != 0:
-            raise Win11Error(f"gh api {path} failed (exit {done.returncode}): {done.stderr.strip()[:300]}")
+            kind = NotFound if "HTTP 404" in done.stderr else Win11Error
+            raise kind(f"gh api {path} failed (exit {done.returncode}): {done.stderr.strip()[:300]}")
         return json.loads(done.stdout) if done.stdout.strip() else {}
 
     def runners(self) -> list[dict]:
@@ -196,6 +201,8 @@ class Win11:
         done = self.powershell(
             "Get-Process -Name Runner.Listener, Runner.Worker -ErrorAction SilentlyContinue | "
             f"Where-Object {{ $_.Path -like '{self.root}\\*' }} | ForEach-Object {{ '{{0}} {{1}}' -f $_.ProcessName, $_.Id }}\n"
+            # Get-Process with no match leaves $? false, which -Command - would turn into exit 1.
+            "exit 0\n"
         )
         if done.returncode != 0:
             raise Win11Error(f"could not list runner processes on {self.host} (exit {done.returncode})")
@@ -235,7 +242,10 @@ def wait_for_job(gh: GitHub, run_id: str | None, branch: str, version: str, ref:
             if run.get("display_title") == title and (parse_time(run.get("created_at")) or since) >= since
         ]
         for candidate in candidates:
-            job = our_job(gh.jobs(candidate), label)
+            try:
+                job = our_job(gh.jobs(candidate), label)
+            except NotFound:
+                continue
             if job and job.get("status") in WAITING:
                 return candidate, job
             if job:
@@ -327,7 +337,10 @@ def build(args: argparse.Namespace, gh: GitHub, win11: Win11) -> int:
 def cancel_if_waiting(gh: GitHub, run_id: str, label: str) -> None:
     """Cancel the run when its win11 job never got a runner, so it does not wait a day for one."""
     try:
-        job = our_job(gh.jobs(run_id), label)
+        try:
+            job = our_job(gh.jobs(run_id), label)
+        except Win11Error:
+            job = None  # unreadable: cancel rather than leave a job waiting a day for a runner
         if job is None or job.get("status") in WAITING:
             gh.cancel(run_id)
             log(f"cancelled run {run_id}: its win11 job never ran")
