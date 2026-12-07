@@ -16,9 +16,10 @@ SHA-256 checked, in W:\\blowhorn-site-runner. Nothing is registered.
 3. Finds the run and waits for its "Windows build on win11" job to queue for that label.
 4. Refuses (and cancels the run) unless that job is the only waiting job a runner with that one
    label could take.
-5. Asks GitHub for a just-in-time (JIT) runner config with that label alone and pipes it straight
-   from `gh` into run-once.ps1's standard input on win11 over ssh: it never passes through this
-   process, a file, a command line or a log. The runner takes the job, runs it and deregisters.
+5. Asks GitHub for a just-in-time (JIT) runner config with that label alone; gh writes it into a
+   pipe that then becomes the standard input of run-once.ps1 on win11 over ssh, so it never passes
+   through this process, a file, a command line or a log. The runner takes the job, runs it and
+   deregisters.
 6. Checks the job ran on that runner, the runner is gone from the repository (deleting it if not)
    and no runner process is left on win11, waits for the run (the GitHub-hosted signing and smoke
    jobs) and prints each job's and step's time.
@@ -52,6 +53,8 @@ VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?")
 RUN_URL = re.compile(rf"https://github\.com/{re.escape(REPO)}/actions/runs/(\d+)")
 # The repository's own runners are all in group 1, Default.
 DEFAULT_RUNNER_GROUP = 1
+# Seconds gh may take to answer the JIT config request.
+JIT_TIMEOUT = 60
 HERE = Path(__file__).resolve().parent
 WIN11_DIR = HERE / "win11"
 DEFAULT_HOST = "win11"
@@ -212,8 +215,11 @@ class Win11:
 def start_runner(label: str, name: str, win11: Win11, popen: Callable = subprocess.Popen) -> int:
     """Generate the JIT config and hand it to run-once.ps1 on win11; returns when the runner exits.
 
-    gh writes the config to a pipe whose only reader is ssh's standard input: it is not in this
-    process, in a file or on any command line (neither process's arguments hold it)."""
+    gh writes the config into a pipe and exits; only then does ssh start, with that pipe as its
+    standard input. The config sits in the kernel's pipe buffer in between (a few KB, well under it):
+    never in this process, a file or any command line. ssh starts last because Windows PowerShell
+    5.1 under Windows' OpenSSH server hangs reading a standard input whose data arrives after it
+    starts, and gh takes a second to answer; with the data already waiting it reads it at once."""
     jit = popen(
         [
             "gh", "api", "-X", "POST", f"repos/{REPO}/actions/runners/generate-jitconfig",
@@ -223,11 +229,18 @@ def start_runner(label: str, name: str, win11: Win11, popen: Callable = subproce
         ],
         stdout=subprocess.PIPE,
     )
+    try:
+        code = jit.wait(timeout=JIT_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        jit.kill()
+        jit.wait()
+        jit.stdout.close()
+        raise Win11Error(f"gh did not answer the JIT runner request within {JIT_TIMEOUT} seconds") from None
+    if code != 0:
+        jit.stdout.close()
+        raise Win11Error(f"gh could not generate a JIT runner config (exit {code}); is gh logged in as a repository administrator?")
     runner = popen(["ssh", win11.host, win11.file_command("run-once.ps1")], stdin=jit.stdout)
     jit.stdout.close()
-    if jit.wait() != 0:
-        runner.wait()
-        raise Win11Error(f"gh could not generate a JIT runner config (exit {jit.returncode}); is gh logged in as a repository administrator?")
     return runner.wait()
 
 

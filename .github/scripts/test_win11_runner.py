@@ -69,19 +69,23 @@ class PureTest(unittest.TestCase):
 
 
 class StartRunnerTest(unittest.TestCase):
-    def test_the_jit_config_goes_from_gh_s_stdout_to_ssh_s_stdin_and_never_onto_a_command_line(self):
-        calls = []
-
+    def proc_class(self, calls, gh_code=0):
         class Proc:
             def __init__(self, argv, stdin=None, stdout=None):
-                calls.append({"argv": argv, "stdin": stdin, "stdout": stdout})
+                calls.append({"argv": argv, "stdin": stdin, "stdout": stdout, "proc": self})
+                self.argv = argv
                 self.stdout = mock.Mock() if stdout is subprocess.PIPE else None
-                self.returncode = 0
+                self.waited = False
 
-            def wait(self):
-                return 0
+            def wait(self, timeout=None):
+                self.waited = True
+                return gh_code if self.argv[0] == "gh" else 0
 
-        self.assertEqual(w.start_runner(LABEL, NAME, w.Win11(), popen=Proc), 0)
+        return Proc
+
+    def test_the_jit_config_goes_from_gh_s_stdout_to_ssh_s_stdin_and_never_onto_a_command_line(self):
+        calls = []
+        self.assertEqual(w.start_runner(LABEL, NAME, w.Win11(), popen=self.proc_class(calls)), 0)
         gh, ssh = calls
         self.assertEqual(gh["argv"][:5], ["gh", "api", "-X", "POST", f"repos/{w.REPO}/actions/runners/generate-jitconfig"])
         self.assertEqual(gh["argv"][-2:], ["--jq", ".encoded_jit_config"])
@@ -90,20 +94,22 @@ class StartRunnerTest(unittest.TestCase):
         self.assertIs(gh["stdout"], subprocess.PIPE)
         self.assertEqual(ssh["argv"][:2], ["ssh", "win11"])
         self.assertEqual(ssh["argv"][2], r"powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File W:\blowhorn-site-runner\run-once.ps1 -Root W:\blowhorn-site-runner")
-        self.assertIsNotNone(ssh["stdin"])
+        self.assertIs(ssh["stdin"], gh["proc"].stdout)
         self.assertNotIn("jitconfig", " ".join(ssh["argv"]).lower())
+        gh["proc"].stdout.read.assert_not_called()
+        gh["proc"].stdout.close.assert_called_once()
 
-    def test_a_refused_jit_request_fails_after_the_win11_side_gives_up(self):
-        class Proc:
-            def __init__(self, argv, stdin=None, stdout=None):
-                self.stdout = mock.Mock()
-                self.returncode = 1 if argv[0] == "gh" else 2
+    def test_ssh_starts_only_after_gh_has_answered(self):
+        calls = []
+        w.start_runner(LABEL, NAME, w.Win11(), popen=self.proc_class(calls))
+        # Windows PowerShell 5.1 under OpenSSH hangs on stdin data that arrives after it starts.
+        self.assertTrue(calls[0]["proc"].waited)
 
-            def wait(self):
-                return self.returncode
-
+    def test_a_refused_jit_request_never_reaches_win11(self):
+        calls = []
         with self.assertRaisesRegex(w.Win11Error, "JIT runner config"):
-            w.start_runner(LABEL, NAME, w.Win11(), popen=Proc)
+            w.start_runner(LABEL, NAME, w.Win11(), popen=self.proc_class(calls, gh_code=1))
+        self.assertEqual([call["argv"][0] for call in calls], ["gh"])
 
 
 class FakeGitHub:
