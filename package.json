@@ -40,5 +40,8 @@
   },
   "dependencies": {
     "motion": "14.10.1"
+  },
+  "overrides": {
+    "glob": "14.0.6"
   }
 }
