@@ -109,6 +109,11 @@ include .github/build/Makefile.show-help.mk
 #                      The steps of publish-dmg.yml (see docs/distribution.md).
 #   dmg-verify         Optional local macOS check of a packaged DMG's
 #                      signature and staple; not part of publish-dmg.yml.
+#   win11-runner-setup Install the pinned actions runner on the self-hosted
+#                      win11 machine (W:\blowhorn-site-runner), once per version.
+#   win11-build        Build the Windows preview on win11 through a one-time
+#                      JIT runner: make win11-build REF=<product sha>
+#                      VERSION=<X.Y.Z> [BRANCH=master] (see docs/distribution.md).
 #   npm-fetch, npm-verify, npm-publish, npm-confirm
 #                      The steps of publish-blowhorn-axi.yml (see docs/distribution.md).
 #   product-ci         Run one suite of the private product repo's CI, printing
@@ -479,6 +484,10 @@ test-image-lightbox:
 test-platforms-clip:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/platforms-clip.test.mjs
 
+## Unit tests for build-windows.yml's win11 path: how the product's packaging plan splits between win11 and the signing job.
+test-build-windows:
+	node --test .github/scripts/build-windows/package_part.test.mjs
+
 ## Test support intake validation/forwarding and progressive contact fields.
 test-support:
 	node --test signup-worker/worker.test.mjs assets/js/support-form.test.mjs
@@ -491,8 +500,8 @@ SITE_TESTS ?= $(filter-out $(WORKFLOW_TESTS),$(sort $(basename $(notdir $(wildca
 test-scripts-workflows:
 	PYTHONPATH=.github/scripts python3 -m unittest $(WORKFLOW_TESTS)
 
-## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, download page, asset catalog, image lightbox, platforms clip, internal worker and support tests. What site.yml runs.
-test-scripts-site: test-internal-worker test-activity-feed test-download test-asset-catalog test-image-lightbox test-platforms-clip test-support
+## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, download page, asset catalog, image lightbox, platforms clip, internal worker, support and win11 packaging-split tests. What site.yml runs.
+test-scripts-site: test-internal-worker test-activity-feed test-download test-asset-catalog test-image-lightbox test-platforms-clip test-support test-build-windows
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
 ## Every check-script test: test-scripts-site, then test-scripts-workflows.
@@ -684,6 +693,18 @@ dmg-pin-download:
 dmg-sync-docs:
 	.github/scripts/publish-dmg/sync-docs.sh
 
+# build-windows.yml's win11 path, run by hand from a machine that reaches win11 over ssh, with gh
+# logged in as an administrator of this repository (see docs/distribution.md).
+
+## Install the pinned GitHub Actions runner on win11 (W:\blowhorn-site-runner), its SHA-256 checked; once per runner version. Registers nothing.
+win11-runner-setup:
+	python3 .github/scripts/build-windows/win11_runner.py setup
+
+## Build the Windows preview on win11: dispatch build-windows.yml with runner=win11 and a one-time label, start a JIT runner for that run alone on win11, then wait for the hosted signing and smoke: make win11-build REF=<product sha> VERSION=<X.Y.Z> [BRANCH=master]
+win11-build:
+	@test -n "$(REF)" -a -n "$(VERSION)" || (echo "usage: make win11-build REF=<product sha> VERSION=<X.Y.Z> [BRANCH=master]"; exit 1)
+	python3 .github/scripts/build-windows/win11_runner.py build --ref "$(REF)" --version "$(VERSION)" $(if $(BRANCH),--branch "$(BRANCH)")
+
 # publish-blowhorn-axi.yml steps. Each reads its inputs from the environment, as
 # the workflow sets them; see the script headers in .github/scripts/publish-npm/.
 # They need only bash, curl, gh, node and npm (no Go, Hugo or site dependencies).
@@ -786,6 +807,9 @@ clean:
 	dmg-release \
 	dmg-pin-download \
 	dmg-sync-docs \
+	win11-runner-setup \
+	win11-build \
+	test-build-windows \
 	npm-fetch \
 	npm-verify \
 	npm-publish \
