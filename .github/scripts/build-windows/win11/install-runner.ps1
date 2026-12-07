@@ -21,6 +21,11 @@ $ProgressPreference = 'SilentlyContinue'
 $Version = '2.338.2'
 $Sha256 = 'a1f17aa987fc8158bc7521d284912267a0d01b7c2c4684b33c86783b5e8221cc'
 
+# The listener's product version, without the commit it carries after a + (2.338.2+d1eb12d...).
+function Get-RunnerVersion([string]$Path) {
+  return ((Get-Item -LiteralPath $Path).VersionInfo.ProductVersion -split '\+')[0]
+}
+
 if (-not $Root.StartsWith('W:\', [StringComparison]::OrdinalIgnoreCase)) {
   Write-Output "win11 runner setup: the runner folder must be on W:, not $Root"
   exit 2
@@ -32,7 +37,7 @@ if ($running.Count -gt 0) {
   exit 1
 }
 if (Test-Path -LiteralPath $listener) {
-  $installed = (Get-Item -LiteralPath $listener).VersionInfo.ProductVersion
+  $installed = Get-RunnerVersion $listener
   if ($installed -eq $Version) {
     Write-Output "win11 runner setup: $Root already holds runner $Version"
     exit 0
@@ -59,7 +64,7 @@ try {
 } finally {
   if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 }
-$installed = (Get-Item -LiteralPath $listener).VersionInfo.ProductVersion
+$installed = Get-RunnerVersion $listener
 if ($installed -ne $Version) {
   Write-Output "win11 runner setup: the extracted runner reads $installed, not $Version"
   exit 1
