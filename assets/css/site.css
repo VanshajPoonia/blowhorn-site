@@ -1522,7 +1522,7 @@ html[data-hero-art="fan"] .platforms-fan { display: none; }
 @media (min-width: 560px) {
   .download-requirements-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (min-width: 820px) {
+@media (min-width: 900px) {
   .download-requirements-list {
     grid-template-columns: none;
     grid-auto-columns: minmax(0, 1fr);
