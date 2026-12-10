@@ -288,9 +288,9 @@ def service_stop_cycle(engine, env, root):
     return all(results)
 
 
-# The registered code the engine answers for a command this Windows build does not run yet (blowhorn-engine-1027,
+# The registered code the engine answers for a command this Windows build does not run yet (blowhorn-engine-1028,
 # ErrCommandNotAvailableHere in the product's error registry): a fixed token, the one thing read off blowhorn-axi's answer.
-NOT_AVAILABLE_CODE = "blowhorn-engine-1027"
+NOT_AVAILABLE_CODE = "blowhorn-engine-1028"
 
 
 def axi_refuses_with_code(engine_bin, env, cwd):
