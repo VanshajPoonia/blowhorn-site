@@ -160,11 +160,12 @@ renderSegments = ["internal"]
     # Its data: one JSON file per live browser run,
     # browser-results/<blowhorn version>/<instant>-<hash>.json, written by
     # blowhorn tests/live/browser_results.py. The internal-browser-quality
-    # shortcode reads every file. Only .json files mount: the pattern pair
-    # names files at the folder's root and nested ones, since **/*.json does
-    # not match a file at the mount's own root. One file per run, never one
-    # shared file, so two pull requests that each record a run never touch
-    # the same file.
+    # shortcode reads every file. Only .json files mount, never a .jsonl
+    # history file. The per-version files need only **/*.json, which does
+    # not match a file at the mount's own root; *.json mounts a record left
+    # there too, so the page shows it instead of dropping it. One file per
+    # run, never one shared file, so two pull requests that each record a
+    # run never touch the same file.
     [[module.imports.mounts]]
       source = "internal/quality/browser-results"
       target = "assets/internal/browser-results"

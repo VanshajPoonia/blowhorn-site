@@ -8,12 +8,12 @@
     by-chrome  one row per Chrome version, newest version first
     runs       every run, newest first
 
-  The cells are the ones the page generator this replaced wrote into the
-  committed page, so the page reads the same. They are built as Markdown and
+  The cells keep the page's established format: the same columns, order,
+  grouping and "-" for an empty value. They are built as Markdown and
   rendered through the page, so the site's table hook
   (layouts/_markup/render-table.html) shapes them like every other table.
   Plain cells escape every ASCII punctuation mark, so a value renders as its
-  own text and never as Markdown; an empty one shows "-".
+  own text and never as Markdown.
 
   The build fails on any other argument, on a record of another schema, and
   when no record is mounted: the history only grows, so an empty match means
