@@ -548,6 +548,10 @@ calls `{{< internal-browser-quality "by-chrome" >}}` and
 `{{< internal-browser-quality "runs" >}}`, and the shortcode reads every
 mounted file. One file per run, with nothing generated from them committed,
 keeps two pull requests that each record a run from touching the same file.
+The Every run table fits the column at 1440px without scrolling sideways:
+its three versions share one column, each list in a cell goes one item to a
+line, and a suite or failing test name breaks after an underscore when its
+column is narrower than the name (DESIGN.md "Tables and wide content").
 The build fails when the shortcode gets another argument or finds no record,
 which means the mount or the deploy's sparse checkout of it is missing. The
 break-even report is wrapped
