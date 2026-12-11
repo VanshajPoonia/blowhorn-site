@@ -1,8 +1,8 @@
 # Blowhorn site design rules
 
-The brand-wide design language (principles, colour, type, liquid glass, platform logos, the mascot) lives in `internal/DESIGN.md` in the product repository (private, so it is named rather than linked). This file is the one written source for the site's own rules below; the product page links here and does not repeat them.
+The brand-wide design language (principles, color, type, liquid glass, platform logos, the mascot) lives in `internal/DESIGN.md` in the product repository (private, so it is named rather than linked). This file is the one written source for the site's own rules below; the product page links here and does not repeat them.
 
-## Brand colours and text
+## Brand colors and text
 
 - Use the [Blowhorn brand tokens](static/assets/brand/tokens.json) for site components, including imported controls. Map third-party styles to these tokens rather than keeping their default palettes.
 - Use green text, including teal and mint, only for links or buttons. Use the theme's neutral text tokens for headings, body text, captions, labels and other non-interactive text. This rule also applies to syntax-highlighted text, not fills, borders or illustrations.
@@ -60,7 +60,7 @@ A reader who lands on a docs page sees the page first. Source: "Docs menu" and "
 
 Two rules, from the owner's order of 2 Nov 2026:
 
-1. **No stripe on one edge.** A card, callout, quote, table row or panel never carries a coloured stripe on one side: no `border-left` or `border-right` (or inline start or end) in a colour, no inset shadow down one side, no `::before` bar, and no hard offset shadow (an outer shadow with no blur pushed off one or two edges, the retired `shadow-pop` sticker that the Download button and the Major card wore; Lee, 2 Nov 2026). Depth is the soft `--glass-shadow`. A card keeps an even border on all sides, or none. Emphasis comes from the eyebrow label, the type and the fill. Neutral 1px column rules, the selected-tab mark and checkmarks are structure, not stripes.
+1. **No stripe on one edge.** A card, callout, quote, table row or panel never carries a colored stripe on one side: no `border-left` or `border-right` (or inline start or end) in a color, no inset shadow down one side, no `::before` bar, and no hard offset shadow (an outer shadow with no blur pushed off one or two edges, the retired `shadow-pop` sticker that the Download button and the Major card wore; Lee, 2 Nov 2026). Depth is the soft `--glass-shadow`. A card keeps an even border on all sides, or none. Emphasis comes from the eyebrow label, the type and the fill. Neutral 1px column rules, the selected-tab mark and checkmarks are structure, not stripes.
 2. **No single generic card.** Pick the variant by what the content is. No two cards in the same row share a variant, and no card shares one with the card directly above it, at any width the grid is shown at: a 3-column grid that drops to 2 columns on a tablet and 1 on a phone has to hold at all three.
 
 The variants live once, in `assets/css/cards.css`. The same file is published unminified at `/assets/brand/cards.css` for tells.blowhorn.ai. `.card` (padding, radius, gaps) stays the structural base in `site.css`; a variant only sets the look.
@@ -70,7 +70,7 @@ How a grid gets its variants:
 - **A loop** calls `layouts/_partials/card-variant.html` with the card's index, the grid (`"grid" "grid-3"`, or `"cols"` with every column count it shows), the number of cards (`"n"`, required) and, if the default does not fit the content, the variants in order of preference. `card-deal.html` deals them card by card: each card takes the first variant that no card in its row and not the card above it holds, at any of those widths, and the build fails when the variants run out. A grid that shows 3 or 4 across needs four variants once it has a second row.
 - **A grid class** that holds cards lists its column counts in `card-deal.html`, so keep that map in step with the CSS. Card grids use fixed breakpoints, not `auto-fill`, so the counts are known.
 - **A filter** that hides cards (`resources.js`, `action-filter.js`) hands the variants out again: the grid prints its deal as `data-card-deal`, and `assets/js/card-deal.js` gives its first k entries to the k visible cards after each change (the deal for fewer cards is always the start of the deal for more). Load the filter through `layouts/_partials/filter-script.html`.
-- **Docs cards** come from the synced Markdown without a variant; `layouts/_partials/docs-content.html` deals each grid of them for the columns its container shows. Two grids are dealt by content instead: the start list (Install on paper, the featured item; platforms on dispatch) and the quadrants (Reference on dispatch, Explanation on stamp). `card-deal.html` still checks an explicit deal: one variant per card, a known variant, and the neighbour rule at every width, or the build fails.
+- **Docs cards** come from the synced Markdown without a variant; `layouts/_partials/docs-content.html` deals each grid of them for the columns its container shows. Two grids are dealt by content instead: the start list (Install on paper, the featured item; platforms on dispatch) and the quadrants (Reference on dispatch, Explanation on stamp). `card-deal.html` still checks an explicit deal: one variant per card, a known variant, and the neighbor rule at every width, or the build fails.
 - **A hand-written grid** names each card's variant; or, better, calls the helper with literal indexes; check it at every width the grid shows. Count only the cards drawn: collect a filtered list first, then range over it.
 
 Paper and Dispatch keep one palette in both themes, so they also set `--ink`, `--ink-muted`, `--link`, `--line` and `--surface-tint` for everything inside them. A component rule that reads those tokens stays legible inside either card without a per-variant override. A card link's round arrow chip fills with `--card-chip`, which defaults to `--surface-tint`; Field, whose own fill is that tint, sets it to `--surface` so the chip still shows.
@@ -104,7 +104,7 @@ Don't:
 - Give a button, card or tile a hard offset shadow (`4px 4px 0 0`); a primary button stands out by its teal fill and gloss.
 - Put the same variant on two cards in a row or on a card and the one above it, or make a whole grid one variant.
 - Put glass on a grid of cards, or on anything that is not a floating surface.
-- Hard-code a card's colours in a template: add a variant, or use an existing one.
+- Hard-code a card's colors in a template: add a variant, or use an existing one.
 
 Live specimen: /brand/#cards.
 
@@ -145,9 +145,9 @@ Say less, more clearly. Turn the verbosity dial down a notch from your first dra
 - [ ] Paragraphs stay within `--text-measure`; cards use `--card-pad` and `--grid-gap`
 - [ ] Tables, code and figures use the full column (`.prose-fluid`); no identifier in a table wraps; wide tables scroll inside `.table-scroll`
 - [ ] Docs pages: the article title is on the first screen at 320 to 1440px; the Docs menu and On this page disclosures work by keyboard
-- [ ] No coloured stripe on one edge of a card, callout, quote, table row or panel, and no hard offset shadow; no two cards in a row, and no card and the one above it, share a card variant, at any width the grid shows
+- [ ] No colored stripe on one edge of a card, callout, quote, table row or panel, and no hard offset shadow; no two cards in a row, and no card and the one above it, share a card variant, at any width the grid shows
 - [ ] Checked at 1280, 390 and 320 px, light and dark
-- [ ] Component colours come from brand tokens; green text appears only on links or buttons
+- [ ] Component colors come from brand tokens; green text appears only on links or buttons
 - [ ] One teal primary per view; install links come from `download-button.html` and say "Download"
 - [ ] Intros <= 2 sentences, card bodies <= ~30 words, one idea per sentence
 - [ ] No em dashes; no trailing periods on section titles
@@ -157,8 +157,8 @@ Say less, more clearly. Turn the verbosity dial down a notch from your first dra
 Rule (Lee, 12 Oct 2026): **anywhere the site shows a command a reader might run, it can be copied in one click.** Source: `layouts/_partials/code-card.html`, `layouts/_markup/render-codeblock.html`, `assets/js/code-card.js` and the "Terminal code card" section of `assets/css/site.css`.
 
 1. **Every code block is a terminal code card:** title bar with three dots, a file or `terminal` label, a language pill and a Copy button, in a window that is light in light mode and near-black in dark mode (a window, not a card variant; see Cards). Docs fences get it through the render hook; layouts call the partial.
-2. **Declare the language.** Each card names the language of its actual content (`bash`, `markdown`, `json`, `toml`, `yaml`...) so Chroma can highlight it with brand tokens. For syntax text, use non-green foreground colours that remain legible against the code background. The existing Chroma palette still has green and teal foregrounds; align it separately from this documentation change. Markdown front matter is highlighted as YAML.
-3. **Prompts and output are never copied.** Shell cards draw a `$` before each command line (not before comments, blank lines or continuation lines) as an unselectable element that copy drops. Untyped or `text` fences are sample output: labelled `output`, muted, no copy button.
+2. **Declare the language.** Each card names the language of its actual content (`bash`, `markdown`, `json`, `toml`, `yaml`...) so Chroma can highlight it with brand tokens. For syntax text, use non-green foreground colors that remain legible against the code background. The existing Chroma palette still has green and teal foregrounds; align it separately from this documentation change. Markdown front matter is highlighted as YAML.
+3. **Prompts and output are never copied.** Shell cards draw a `$` before each command line (not before comments, blank lines or continuation lines) as an unselectable element that copy drops. Untyped or `text` fences are sample output: labeled `output`, muted, no copy button.
 4. **Inline commands in prose** (`blowhorn ...` in backticks) get a small copy button after them. A layout marks any other inline command with `data-copy` (`<code data-copy>npx blowhorn-axi</code>`), since the script cannot tell it from a name. Commands with placeholders such as `<url>` are not copyable; show them in a card with the placeholder explained instead.
 5. **Accessible:** the copy button is a real button with an `aria-label`, reachable by keyboard, and "Copied" is announced through an `aria-live` region. Code scrolls horizontally rather than wrapping; it must work at 320px.
 6. **No third-party scripts** for highlighting or copy: Hugo's built-in Chroma with class output, and a small local script.
@@ -196,7 +196,7 @@ Every bubble uses `layouts/_partials/bubble.html`; styles are under "Speech bubb
 | `mint` | what a person says to an agent | mint | teal-deep | charcoal | 6.9:1 |
 | `command` | Major's orders, calls to action | teal-deep | none | white | 5.6:1 |
 
-Paper, mint and command keep their colours in dark mode so a voice looks the same in both themes; neutral follows the theme. All pass WCAG AA for body text.
+Paper, mint and command keep their colors in dark mode so a voice looks the same in both themes; neutral follows the theme. All pass WCAG AA for body text.
 
 - Do pick the variant by who is talking, and use the same variant for the same voice on every page.
 - Do keep command to one per section.
