@@ -837,7 +837,7 @@ it says connected. A version older than the run needs is the
 missing and the command confirms the extension is absent from the checked
 Chrome profiles, it may point you to the Chrome Web Store. Add Blowhorn in
 the Google Chrome profile you use. Reloading Chrome does not add the extension.
-The command checks per-user install routes, not every machine-wide policy.
+The command checks per-user install routes, not every computer-wide policy.
 
 It also reads each Chrome profile's `Secure Preferences`, then
 `Preferences`, under the Chrome data directory for the extension's entry,
