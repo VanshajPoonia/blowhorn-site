@@ -765,20 +765,37 @@ own after a change to anything the internal build is made from:
 - **Product side (blowhorn-ai/blowhorn), polled.** Every 15 minutes the same
   workflow runs `make site-internal-poll`, which asks the GitHub API, with
   `DMG_SOURCE_TOKEN`, whether blowhorn `master` has a commit in the last 30
-  minutes under a mounted path (`marketing/strategy/**`,
-  `marketing/capability-comparison/**`, `marketing/brand/**` including the
-  asset catalog, `marketing/cast/**`, `marketing/store/**`, `marketing/press/**`,
-  `marketing/assets.manifest.json`, or
-  `internal/{engineering,design,specs,plans,research,features}/**`). If so it deploys
+  minutes under a path the internal build mounts: the `paths` list in
+  `.github/scripts/internal-poll.sh`, which
+  `.github/scripts/test_internal_catalog_mounts.py` keeps equal to the
+  deploy's sparse checkout (step 4 below). If so it deploys
   that `master` SHA. The run fails, rather than skipping, when
   `DMG_SOURCE_TOKEN` is missing or cannot read the repository. Polling keeps
   the work on this public repository's free minutes; the private repository
   spends none. A change is redeployed on each poll for about 30 minutes, which
   rides out one delayed or dropped scheduled run without eight repeats.
-- **Product side, pushed.** A client with a token that can dispatch on this
-  repository sends `repository_dispatch` with event type
-  `deploy-internal-site` and optional
-  `client_payload: {"blowhorn_ref": "<sha-or-master>"}`:
+- **Product side, pushed.** blowhorn-ai/blowhorn's
+  `.github/workflows/internal-site-dispatch.yml` hook sends one
+  `repository_dispatch` here for each push to its `master` that touches a path
+  in its `on.push.paths` list. The event type is `deploy-internal-site` and
+  `client_payload.blowhorn_ref` is the pushed SHA, so `internal-site.yml`
+  starts about a minute after the merge and builds that exact commit. The hook
+  runs on blowhorn's self-hosted runners (`blowhorn-staging-runners`, with no
+  GitHub-hosted fallback), so it spends none of that private repository's
+  billed minutes. It checks nothing out and makes one `curl` call with
+  blowhorn's `SITE_DISPATCH_TOKEN` secret, and fails at its first step when
+  that secret is empty. A newer matching push cancels a hook run still in
+  progress, and the newer run sends its own SHA.
+
+  The hook's path list is kept by hand, apart from the mounts here, and on
+  blowhorn `master` it does not name every mounted folder. A merge that
+  touches only folders missing from it, or any merge while the hook does not
+  run, waits for the poll above (about 15-45 minutes). When the internal build
+  mounts a new blowhorn folder, add it to the hook's `on.push.paths` in
+  blowhorn as well as to the sparse checkout and the poll here.
+
+  Any other client with a token that can dispatch on this repository sends
+  the same event, with `blowhorn_ref` a SHA or `master` (the default):
 
   ```sh
   gh api repos/blowhorn-ai/blowhorn-site/dispatches \
@@ -786,10 +803,7 @@ own after a change to anything the internal build is made from:
   ```
 
   `make site-internal-dispatch` in a blowhorn clone sends it with the
-  operator's own gh sign-in. Nothing in blowhorn-ai/blowhorn sends it on a
-  merge: every Actions run in that private repository bills its minutes, so
-  its old `internal-site-dispatch.yml` hook was deleted (December 2026) and
-  the poll above picks a merge up within about 15-45 minutes.
+  operator's own gh sign-in.
 - **By hand.** From a blowhorn-ai/blowhorn clone (or here):
   `make site-internal-deploy` (`REF=<branch|tag|sha>` to build something other
   than master, `WATCH=0` to not wait) runs the workflow by
@@ -810,11 +824,9 @@ The workflow, in order (each step is a make target):
    and login methods, reads them back, and fails unless they are exactly the
    managed default-deny pair with the configured domains, emails and login
    methods. This runs before any private content reaches the runner.
-4. Checks out blowhorn-ai/blowhorn (sparse: `marketing/strategy`,
-   `marketing/capability-comparison`, `marketing/brand`, `marketing/cast`,
-   `marketing/store`, `marketing/press`, `marketing/assets.manifest.json`, `internal/engineering`,
-   `internal/design`, `internal/specs`, `internal/plans`,
-   `internal/research`, `internal/features`) with the read-only deploy key.
+4. Checks out blowhorn-ai/blowhorn with the read-only deploy key, sparse:
+   only the folders the internal build mounts, listed under `sparse-checkout`
+   in `internal-site.yml` (the same list as the poll's).
 5. `site-internal-build` with `BASE_URL=https://internal.blowhorn.ai/`, output
    suppressed; it generates Pagefind's internal-only index after Hugo.
    `site-internal-search-check` confirms the UI and index are present before
@@ -872,8 +884,12 @@ checkout after building. Keep it that way in any change to the workflow or
   `sync-docs.yml` and `product-ci.yml`): read access to blowhorn-ai/blowhorn.
   `internal-site-auto.yml` passes it only to the scheduled poll, which sends
   it only to the GitHub API.
-- `SITE_DISPATCH_TOKEN` (secret on blowhorn-ai/blowhorn): no longer read by
-  anything since its dispatch hook was deleted; delete the secret there.
+- `SITE_DISPATCH_TOKEN` (secret on blowhorn-ai/blowhorn, not here): read by
+  its `internal-site-dispatch.yml` hook to send `deploy-internal-site` here.
+  It must be able to create a `repository_dispatch` on this repository
+  (fine-grained Contents: write on blowhorn-ai/blowhorn-site, or a classic
+  `repo` or `public_repo` scope). Without it the hook fails and blowhorn
+  merges wait for the poll.
 
 ### Changing who can read it
 
