@@ -330,6 +330,7 @@ FILES = [
     "CNAME",
     "favicon.ico",
     "robots.txt",
+    ".well-known/security.txt",
     "sitemap.xml",
     "llms.txt",
     "llms-full.txt",

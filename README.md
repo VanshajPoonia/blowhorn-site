@@ -82,6 +82,7 @@ Every CI step that runs repository logic is a make target, and the workflow call
 | `validate-html` | html-validate on every built page | `site-check` |
 | `check-links` | every local link, image, font and `srcset` reference resolves | `site-check` |
 | `check-third-party` | no page, or stylesheet or script it loads, requests another host (except the disclosed GitHub release lookup) | `site-check` |
+| `check-security-headers` | every page carries a Content-Security-Policy meta that hashes its inline scripts and never allows `unsafe-inline` scripts, every first-party script and stylesheet has a matching `integrity`, and `/.well-known/security.txt` is valid RFC 9116 with an `Expires` under a year out ([docs/security-headers.md](docs/security-headers.md)) | `site-check` |
 | `check-urls` | every published URL and anchor still exists | `site-check` |
 | `check-no-internal` | the public build holds nothing from `/internal/`, and its offline search index exists and lists no `/internal/` page | `site-check` |
 | `check-naming` | no page says Layer5 Cloud or Blowhorn Cloud, names Layer5 outside the footer and legal pages, says machines, says Macs in marketing copy, or says networks outside the docs (say platforms); the docs say Chrome profile and Chrome extension | `site-check` |
