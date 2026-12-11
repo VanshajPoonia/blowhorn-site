@@ -42,7 +42,7 @@ Blowhorn's tab when Blowhorn needs you, when you take over, and when the run end
   **Compose**, **Share page** and a Slack **Answer the line** cannot start from the panel yet, so the button is disabled with a short tooltip, and so is March while files are in the **Media** well (media does not go with a start yet). When a start fails, the view stays open and its notice reads "Couldn't reach the Blowhorn app." (the app or its command line is missing) or "Didn't start. Try again." Starting means Blowhorn's app launched the run; it does not confirm the run began, so watch the status line.
 
   Dragging the Blowhorn tab out of its tab group is the same as **Take over**. **Show me** sits under the status line only when Blowhorn offers to be taught a step. How to use them is in [Watch, pause or take over a run in Chrome](/docs/how-to/manage/watch-and-take-over-a-run/).
-- **5. This Chrome profile.** Whether this Chrome profile is linked and ready. Here it reads "Blowhorn needs its app on your Mac," with a setup guide link and **Download the Blowhorn app**. When the app is connected, this section tells you whether the profile is ready, or asks you to map it.
+- **5. This Chrome profile.** Whether this Chrome profile is linked and ready. Here it reads "Blowhorn needs its app on your Mac," with a setup guide link and **Download the Blowhorn app**. When the app is connected, this section tells you whether the profile is ready, or asks you to map it. It changes by itself while the panel is open ([what the side panel says about your sign-in](/docs/reference/chrome/#what-the-side-panel-says-about-your-sign-in)).
 
 ## The toolbar button
 

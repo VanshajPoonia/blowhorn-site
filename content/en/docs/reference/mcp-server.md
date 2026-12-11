@@ -157,6 +157,13 @@ when the binary is not built, prints one line to stderr naming `make
 engine-rust-build` and exits 1. The tools run the `blowhorn` launcher
 beside it unless the client already set `BLOWHORN_MCP_CLI`.
 
+On Windows (the preview) there is no `~/.local/bin`: the app ships
+`blowhorn-mcp.exe` beside `blowhorn.exe` in
+`%LOCALAPPDATA%\Programs\Blowhorn\resources\engine\bin`, a copy of the
+same program that starts the server because of its name, and puts that
+folder on your user `PATH` when you press Continue in setup. As on macOS,
+it is not a command to put in a client config.
+
 | Fact | With the app |
 |---|---|
 | App launcher | `/Users/<you>/.local/bin/blowhorn-mcp` (1.61.0 or later). Clients do not use this. |

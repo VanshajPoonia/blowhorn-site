@@ -44,11 +44,16 @@ Chrome 142.0.7444.176, and the same day on signed Google Chrome
 product quality evidence. One check failed on every build in that
 measurement, including installed Chrome 155: the dedicated attach Chrome's
 `webdriver` reading. The same check failed in the Chrome 158 run below.
+Those failures came from how the check opened its page, not from what
+Chrome reported: the attach Chrome starts without a window and ignores a
+page address on its command line, so the page never loaded and no
+reading was taken. Opened the way Blowhorn opens its pages, the check
+passes in the Chrome 157.0.8103.51 run below.
 
 ### Tested Chrome
 
 The quality lane is pinned to Google Chrome 155. Recorded branded Google
-Chrome quality runs cover 155 through 158, most recently 158.0.8127.36 for
+Chrome quality runs cover 155 through 158, most recently 157.0.8103.51 for
 the combined quality suite. They do not cover every release from 155
 through 158.
 
@@ -58,13 +63,19 @@ through 158.
 | 155.0.8059.84 | 2026-10-30 to 2026-10-31, Linux | 1.64.0 | smaller suites |
 | 156.0.8078.48 | 2026-10-28 | 1.41.0, 1.42.0 | narrow live suites |
 | 156.0.8078.74 | 2026-11-02 | 1.85.0, 1.87.0 | pair-tab-close |
+| 157.0.8103.51 | 2026-12-10, macOS | 3.0.11 | combined quality suite: 32 passed, 3 failed |
 | 157.0.8103.52 | 2026-11-23 | 2.13.0, 2.14.0, 2.14.1 | attach-chrome |
 | 158.0.8127.36 | 2026-11-20 | 2.11.0 | combined quality suite: 34 passed, 1 failed |
 
-The Chrome 158 row is the most recent combined quality suite. Its one
-failure is the dedicated attach Chrome's `webdriver` reading, the same
-check that failed on every build in the 2026-10-21 floor measurement,
-including installed Chrome 155. The Chrome 157 row is a later, narrower
+The Chrome 157.0.8103.51 row is the most recent combined quality suite.
+Its three failures are input tests (clicks and a key press) that passed
+and then failed their cleanup, because the test harness left a request on
+its local web server unfinished; they are not something Chrome reported.
+The dedicated attach Chrome's `webdriver` reading passed in that run. The
+Chrome 158.0.8127.36 row is the earlier combined run. Its one failure is
+that `webdriver` reading, the same check that failed on every build in the
+2026-10-21 floor measurement, including installed Chrome 155, for the
+reason given above. The Chrome 157.0.8103.52 row is a narrower
 attach-chrome run. No newer quality record than these rows is in this set.
 
 ### Per-feature Chrome minimums
@@ -154,7 +165,7 @@ What each public command needs, and which engine answers it:
 | `chrome active-tab` | - | - | - | - | yes | - | rust | no | ro | - | yes |
 | `chrome attach-chrome` | - | - | - | - | - | - | rust | no | destructive | - | yes |
 | `chrome confirm` | - | - | yes | yes | yes | - | rust | no | destructive | - | yes |
-| `chrome create-profile` | - | - | yes | - | - | - | rust | no | write | - | yes |
+| `chrome create-profile` | - | - | yes | - | - | - | rust | yes | write | - | yes |
 | `chrome discover` | - | - | - | yes | yes | - | rust | yes | destructive | - | yes |
 | `chrome extension-enable` | - | - | yes | - | - | - | rust | no | write | - | yes |
 | `chrome extension-install` | - | - | yes | - | yes | - | rust | yes | destructive | - | yes |
@@ -243,12 +254,12 @@ What each public command needs, and which engine answers it:
 | `service uninstall` | - | - | yes | yes | yes | - | rust | yes | hidden | - | yes |
 | `service update` | - | - | yes | yes | yes | - | rust | no | destructive | - | yes |
 | `setup` | - | - | - | - | - | - | rust | no | destructive | - | yes |
-| `slack delete` | - | - | - | yes | yes | yes | rust | no | destructive | - | yes |
-| `slack edit` | - | - | - | yes | yes | yes | rust | no | destructive | - | yes |
-| `slack profiles` | - | - | - | yes | yes | yes | rust | no | ro | - | yes |
-| `slack react` | - | - | - | yes | yes | yes | rust | no | write | - | yes |
-| `slack send` | - | - | - | yes | yes | yes | rust | no | write | - | yes |
-| `slack whoami` | - | - | - | yes | yes | yes | rust | no | ro | - | yes |
+| `slack delete` | - | - | - | yes | yes | yes | rust | yes | destructive | - | yes |
+| `slack edit` | - | - | - | yes | yes | yes | rust | yes | destructive | - | yes |
+| `slack profiles` | - | - | - | yes | yes | yes | rust | yes | ro | - | yes |
+| `slack react` | - | - | - | yes | yes | yes | rust | yes | write | - | yes |
+| `slack send` | - | - | - | yes | yes | yes | rust | yes | write | - | yes |
+| `slack whoami` | - | - | - | yes | yes | yes | rust | yes | ro | - | yes |
 | `source` | >=142, branded | >=1.23.1 | yes | yes | yes | yes | rust | no | destructive | - | - |
 | `star` | - | - | - | yes | yes | yes | rust | no | write | - | - |
 | `stop` | - | - | yes | yes | yes | - | rust | yes | destructive | - | yes |

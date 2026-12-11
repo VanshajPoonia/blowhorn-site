@@ -10,7 +10,8 @@ so you never have to copy or paste anything.
 
 ## Before you start
 
-- The profile has a Chrome profile mapped to it
+- The profile has a Chrome profile mapped to it, or you map one as you
+  turn Bluesky on in the app
   ([Map Blowhorn profiles to Chrome profiles](/docs/how-to/set-up/map-chrome-profiles/)).
 - In that Chrome profile, you are signed in at bsky.app with your **main
   password**. A sign-in made with an app password cannot make another one.
@@ -20,7 +21,9 @@ so you never have to copy or paste anything.
 
 ## Turn it on
 
-From the app, open the profile's **Browser** tab and switch **Bluesky** on.
+From the app, switch **Bluesky** on for the Chrome profile on the profile's
+**Browser** tab and save the card, or switch it on in setup's Confirm troops
+step and select **Confirm**. Both make the app password the same way.
 
 From the command line:
 

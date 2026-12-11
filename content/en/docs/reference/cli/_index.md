@@ -323,9 +323,11 @@ when every profile succeeded, with the shared code when all failed the same way,
 
 `send` is a dry run unless `--confirm`, and stays one under `--dry-run`, `BLOWHORN_DRY_RUN` or `defaults.dry_run`
 even with `--confirm` (its message then names that setting). It takes its text from `--message`, `--file` or
-stdin (`-`) and sends it untouched. It sends a given idempotency key at most once: a key already sent replays its
-`ts` and permalink (the record is your account's send ledger), and a send whose answer was never recorded
-(interrupted, or still in flight) is reported as `outcome_unknown` (exit 4) and never resent automatically.
+stdin (`-`) and sends it untouched. A message link whose `p` digits are not exactly sixteen is refused as
+usage; a channel link stays a top-level post. It sends a given idempotency key at most once: a key already
+sent replays its `ts` and permalink (the record is your account's send ledger, and a send since deleted
+replays as deleted), and a send whose answer was never recorded (interrupted, still in flight, or answered
+`ok` with no `ts`) is reported as `outcome_unknown` (exit 4) and never resent automatically.
 
 Every `slack` command takes `--json`, prints no secret, opens no browser, and chooses the credential with
 `--slack-auth`. Exit codes: 0 sent, replayed or previewed; 1 refused; 2 usage or key conflict; 3 store
@@ -333,7 +335,11 @@ unavailable or a contended key; 4 outcome unknown; 5 rate-limited (with `retry_a
 
 `slack edit` (`chat.update`) and `slack delete` (`chat.delete`) change only a message the same profile sent with
 `slack send`: your account's send ledger must hold that `ts` for that profile, or the result is
-`not_sent_by_profile` before any Slack call; `edit` takes its new text as `send` does. `slack react` adds an
+`not_sent_by_profile` before any Slack call; `edit` takes its new text as `send` does. A successful delete
+marks the ledger entry `deleted`: a repeat delete answers locally as already deleted (`changed: false`)
+and an edit of a deleted entry is refused locally as `already_deleted`, both without a Slack call; if the
+ledger write fails after Slack confirmed the delete, the delete still reports done with a warning that the
+ledger still reads `sent`. `slack react` adds an
 emoji reaction to any message (`reactions.add`, or `reactions.remove` with `--remove`), and a reaction already
 there is success with `changed: false`. All three take a message link, or a bare `ts` with `--channel` and
 `--workspace`, are dry runs unless `--confirm`, take several profiles (`--profile a,b` or a repeated `--profile`,
