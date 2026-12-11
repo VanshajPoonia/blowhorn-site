@@ -528,6 +528,10 @@ adds a module import, `github.com/blowhorn-ai/blowhorn`, with its own mounts:
     source = "internal/quality/hugo/browser-quality"
     target = "content/internal/engineering/build-release/browser-quality"
   [[module.imports.mounts]]
+    source = "internal/quality/browser-results"
+    target = "assets/internal/browser-results"
+    files = ["*.json", "**/*.json"]
+  [[module.imports.mounts]]
     source = "internal/design/hugo/design"
     target = "content/internal/design"
   [[module.imports.mounts]]
@@ -584,7 +588,16 @@ the project's own mounts from `hugo.toml` carry over (`hugo config mounts
 from its cells, never its name, so a column the CSV gains needs no template
 change: all-status columns stay narrow, a column with any cell over 100
 characters gets a reading width, and the table scrolls sideways in its own
-region at the page's full width. The break-even report is wrapped
+region at the page's full width. The Browser quality page's two tables come
+the same way from `internal/quality/browser-results/`, one JSON file per
+live browser run (`<blowhorn version>/<instant>-<hash>.json`): the page
+calls `{{< internal-browser-quality "by-chrome" >}}` and
+`{{< internal-browser-quality "runs" >}}`, and the shortcode reads every
+mounted file. One file per run, with nothing generated from them committed,
+keeps two pull requests that each record a run from touching the same file.
+The build fails when the shortcode gets another argument or finds no record,
+which means the mount or the deploy's sparse checkout of it is missing. The
+break-even report is wrapped
 by `marketing/strategy/hugo/finance/report/index.md` (layout `internal-raw`),
 and the finance page lists the XLSX and the generator scripts as downloads.
 

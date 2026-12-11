@@ -1,0 +1,121 @@
+{{- /* The Browser quality page's tables, from the blowhorn repository's
+  internal/quality/browser-results/<blowhorn version>/<instant>-<hash>.json:
+  one live browser run per file, schema 1, written by blowhorn
+  tests/live/browser_results.py and mounted at assets/internal/browser-results
+  by config/internal/hugo.toml.
+
+  The one argument picks the table:
+    by-chrome  one row per Chrome version, newest version first
+    runs       every run, newest first
+
+  The cells are the ones the page generator this replaced wrote into the
+  committed page, so the page reads the same. They are built as Markdown and
+  rendered through the page, so the site's table hook
+  (layouts/_markup/render-table.html) shapes them like every other table.
+  Plain cells escape every ASCII punctuation mark, so a value renders as its
+  own text and never as Markdown; an empty one shows "-".
+
+  The build fails on any other argument, on a record of another schema, and
+  when no record is mounted: the history only grows, so an empty match means
+  the mount, or the deploy's sparse checkout of it, is missing. */ -}}
+{{- define "_partials/inline/internal-browser-quality-version-key.html" -}}
+  {{- /* A string that sorts dotted versions part by part as numbers: each
+    part is its digit count in three digits, then its digits without leading
+    zeros. A part that is not all digits counts as 0, and a version with fewer
+    parts sorts below the same version with more. */ -}}
+  {{- $parts := slice -}}
+  {{- range split . "." -}}
+    {{- $digits := "0" -}}
+    {{- if findRE `^[0-9]+$` . }}{{ $digits = strings.TrimLeft "0" . | default "0" }}{{ end -}}
+    {{- $parts = $parts | append (printf "%03d%s" (len $digits) $digits) -}}
+  {{- end -}}
+  {{- return delimit $parts "." -}}
+{{- end -}}
+{{- define "_partials/inline/internal-browser-quality-cell.html" -}}
+  {{- return cond (eq . "") "-" (replaceRE "([!-/:-@\\[-`{-~])" "\\$1" .) -}}
+{{- end -}}
+{{- $which := .Get 0 | default "" -}}
+{{- if not (in (slice "by-chrome" "runs") $which) -}}
+  {{- errorf "internal-browser-quality: the argument must be \"by-chrome\" or \"runs\", not %q (%s)" $which .Position -}}
+{{- end -}}
+{{- $files := resources.Match "internal/browser-results/**.json" -}}
+{{- if not $files -}}
+  {{- errorf "internal-browser-quality: no run record under assets/internal/browser-results, so the mount of blowhorn internal/quality/browser-results is missing (run make site-internal; %s)" .Position -}}
+{{- end -}}
+{{- $runs := slice -}}
+{{- range $files -}}
+  {{- $r := transform.Unmarshal . -}}
+  {{- if ne (string $r.schema) "1" -}}
+    {{- errorf "internal-browser-quality: %s has schema %v; this shortcode reads schema 1 (%s)" .Name $r.schema $.Position -}}
+  {{- end -}}
+  {{- $chrome := "" -}}
+  {{- with $r.chrome }}{{ with .version }}{{ $chrome = string . }}{{ end }}{{ end -}}
+  {{- $passed := 0 -}}{{- $failed := 0 -}}{{- $skipped := 0 -}}
+  {{- with $r.counts -}}
+    {{- with .passed }}{{ $passed = int . }}{{ end -}}
+    {{- with .failed }}{{ $failed = add $failed (int .) }}{{ end -}}
+    {{- with .error }}{{ $failed = add $failed (int .) }}{{ end -}}
+    {{- with .skipped }}{{ $skipped = int . }}{{ end -}}
+  {{- end -}}
+  {{- $commit := "" -}}
+  {{- with $r.commit -}}
+    {{- with .sha }}{{ $commit = substr (string .) 0 8 }}{{ end -}}
+    {{- if .dirty }}{{ $commit = cond (eq $commit "") "uncommitted" (printf "%s (uncommitted changes)" $commit) }}{{ end -}}
+  {{- end -}}
+  {{- $failing := slice -}}
+  {{- range $r.failed -}}
+    {{- $failing = $failing | append (printf "`%s`" (index (last 1 (split (string .) "::")) 0)) -}}
+  {{- end -}}
+  {{- $at := "" }}{{ with $r.at }}{{ $at = string . }}{{ end -}}
+  {{- $runs = $runs | append (dict
+    "order" (printf "%s %s" $at .Name)
+    "at" $at
+    "suite" (string ($r.suite | default ""))
+    "blowhorn" (string ($r.blowhorn_version | default ""))
+    "extension" (string ($r.extension_version | default ""))
+    "chrome" $chrome
+    "group" ($chrome | default "unknown")
+    "commit" $commit
+    "passed" $passed
+    "failed" $failed
+    "skipped" $skipped
+    "failing" (replace (delimit $failing ", ") "|" "\\|")
+  ) -}}
+{{- end -}}
+{{- $runs = sort $runs "order" "desc" -}}
+{{- $cell := "inline/internal-browser-quality-cell.html" -}}
+{{- $key := "inline/internal-browser-quality-version-key.html" -}}
+{{- $md := slice -}}
+{{- if eq $which "by-chrome" -}}
+  {{- $md = $md | append "| Chrome | Runs | Passed | Failed | Skipped | Extension versions | Last run |" "| --- | ---: | ---: | ---: | ---: | --- | --- |" -}}
+  {{- $versions := slice -}}
+  {{- range $runs }}{{ $versions = $versions | append .group }}{{ end -}}
+  {{- $groups := slice -}}
+  {{- range uniq $versions -}}
+    {{- $groups = $groups | append (dict "version" . "key" (printf "%s %s" (partial $key .) .)) -}}
+  {{- end -}}
+  {{- range sort $groups "key" "desc" -}}
+    {{- $group := where $runs "group" .version -}}
+    {{- $passed := 0 -}}{{- $failed := 0 -}}{{- $skipped := 0 -}}
+    {{- range $group }}{{ $passed = add $passed .passed }}{{ $failed = add $failed .failed }}{{ $skipped = add $skipped .skipped }}{{ end -}}
+    {{- $seen := slice -}}
+    {{- range $group }}{{ $seen = $seen | append .extension }}{{ end -}}
+    {{- $extensions := slice -}}
+    {{- range uniq $seen -}}
+      {{- $extensions = $extensions | append (dict "version" . "key" (printf "%s %s" (partial $key .) .)) -}}
+    {{- end -}}
+    {{- $extensionList := slice -}}
+    {{- range sort $extensions "key" "desc" }}{{ $extensionList = $extensionList | append (.version | default "-") }}{{ end -}}
+    {{- $md = $md | append (printf "| %s | %d | %d | %d | %d | %s | %s |"
+      (partial $cell .version) (len $group) $passed $failed $skipped
+      (partial $cell (delimit $extensionList ", ")) (partial $cell (index $group 0).at)) -}}
+  {{- end -}}
+{{- else -}}
+  {{- $md = $md | append "| Date (UTC) | Suite | Blowhorn | Extension | Chrome | Commit | Passed | Failed | Skipped | Failing tests |" "| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |" -}}
+  {{- range $runs -}}
+    {{- $md = $md | append (printf "| %s | %s | %s | %s | %s | %s | %d | %d | %d | %s |"
+      (partial $cell .at) (partial $cell .suite) (partial $cell .blowhorn) (partial $cell .extension)
+      (partial $cell .chrome) (partial $cell .commit) .passed .failed .skipped (.failing | default "-")) -}}
+  {{- end -}}
+{{- end -}}
+{{- delimit $md "\n" | $.Page.RenderString (dict "display" "block") -}}

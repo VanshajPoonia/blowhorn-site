@@ -152,11 +152,23 @@ renderSegments = ["internal"]
     [[module.imports.mounts]]
       source = "internal/engineering/hugo/engineering"
       target = "content/internal/engineering"
-    # The generated Browser quality page (blowhorn tests/live/browser_results.py),
-    # beside the generated Quality dashboard under build-release/.
+    # The Browser quality page, beside the generated Quality dashboard under
+    # build-release/.
     [[module.imports.mounts]]
       source = "internal/quality/hugo/browser-quality"
       target = "content/internal/engineering/build-release/browser-quality"
+    # Its data: one JSON file per live browser run,
+    # browser-results/<blowhorn version>/<instant>-<hash>.json, written by
+    # blowhorn tests/live/browser_results.py. The internal-browser-quality
+    # shortcode reads every file. Only .json files mount: the pattern pair
+    # names files at the folder's root and nested ones, since **/*.json does
+    # not match a file at the mount's own root. One file per run, never one
+    # shared file, so two pull requests that each record a run never touch
+    # the same file.
+    [[module.imports.mounts]]
+      source = "internal/quality/browser-results"
+      target = "assets/internal/browser-results"
+      files = ["*.json", "**/*.json"]
     # The repository's own design documents, mounted as they are: each
     # area's hugo/ folder carries only the section scaffold (_index.md),
     # and the area folder itself mounts beside it with the scaffold's
