@@ -103,7 +103,11 @@ blowhorn chrome discover                              # records the sign-in as a
 ```
 
 Each keeps a persistent Chrome session. Refresh it with `profile auth`.
-With a username and password stored in the profile's credential in your
+Under the default extension launch mode this is a sign-in by hand: a session
+that is already signed in is confirmed as it stands; otherwise the sign-in
+page opens, nothing is typed, and you finish signing in.
+With `--chrome-launch cdp` or `persistent`, and a username and password
+stored in the profile's credential in your
 account (`LI_USERNAME` and `LI_PASSWORD`, `X_USERNAME` and `X_PASSWORD`,
 `RDDT_USERNAME` and `RDDT_PASSWORD`, written with `blowhorn profile set`;
 the app never asks for them), the login is attempted for you; otherwise
@@ -115,8 +119,9 @@ blowhorn profile auth --platform x --profile ada
 blowhorn profile auth --platform reddit --profile ada
 ```
 
-With `--headless` the browser still opens as a background window and only
-the automated login is attempted; the manual fallback is skipped. A
+With `--headless` the browser still opens as a background window and the
+manual sign-in is skipped: only the `cdp` and `persistent` launch modes
+attempt the automated login. A
 CAPTCHA or second-factor challenge always hands back to you: unattended
 runs never wait for a person.
 

@@ -1,6 +1,6 @@
 ---
 title: "Post to X when it will not confirm"
-description: "What Blowhorn reads after Post on X, the extension typing limit, and what to check."
+description: "What Blowhorn reads after Post on X, the classic-mode typing limit, and what to check."
 weight: 193
 aliases: [/docs/how-to/troubleshoot-x/]
 ---
@@ -13,9 +13,9 @@ link, or the post's own words in the feed. None of those readings was ever
 captured against the live service, so every one of them is a model, not a
 fact.
 
-## Under the extension driver, nothing is typed
+## Under the extension's classic mode, nothing is typed
 
-The Blowhorn extension's typing in Google Chrome sets X's editor text without the input event X reads,
+In [classic mode](/docs/reference/chrome/#extension-mode-classic-or-background), or with an older Blowhorn extension in Google Chrome, typing sets X's editor text without the input event X reads,
 so X keeps an empty post and Post stays disabled. The run stops before
 anything is typed or clicked:
 

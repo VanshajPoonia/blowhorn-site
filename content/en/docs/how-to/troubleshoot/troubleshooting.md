@@ -9,8 +9,8 @@ Start from what you saw. Each symptom names its fix page.
 
 ## A post did not go out, or might have
 
-- **X post NOT sent under the extension driver.** The extension's typing does
-  not reach X's editor, so the run stops before anything is typed and tells
+- **X post NOT sent under the extension driver.** In classic mode, or with an
+  older extension, typing does not reach X's editor, so the run stops before anything is typed and tells
   you to rerun with `--chrome-launch persistent`. See [Post to X when it will
   not confirm](/docs/how-to/troubleshoot/x-posting/).
 - **The run clicked Post but read nothing after it.** The activity says `clicked,
@@ -29,9 +29,9 @@ Start from what you saw. Each symptom names its fix page.
 - **A CAPTCHA or second factor appears mid-run.** The run stops and hands the
   browser back to you. Complete the challenge by hand, then run again. See
   [Fix a sign-in that stopped working](/docs/how-to/troubleshoot/sign-in-problems/).
-- **X sign-in under the extension driver stops at once.** The extension's
-  typing does not reach X's form either. Sign in by hand in the tab, or run
-  with `--chrome-launch cdp`. See [Fix a sign-in that stopped working](/docs/how-to/troubleshoot/sign-in-problems/).
+- **X sign-in under the extension driver stops at once.** In classic mode, or
+  with an older extension, typing does not reach X's form either. Sign in by
+  hand in the tab, or run with `--chrome-launch cdp`. See [Fix a sign-in that stopped working](/docs/how-to/troubleshoot/sign-in-problems/).
 - **Challenges keep coming back in one Chrome profile.** Curious what sites
   can see about that browser? Open the free check at [Blowhorn
   Tells](https://tells.blowhorn.ai/) in that profile. See [Fix a sign-in that

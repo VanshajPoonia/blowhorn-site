@@ -39,8 +39,6 @@ when a connected account is mapped to a profile.
 
 After setup, both walks also check the console a new person sees:
 
-- **Draft notice:** "Your draft was saved" is gone after leaving Home and
-  coming back.
 - **Connect an account** (happy path only, where nothing is connected yet):
   Home's button opens its own step, not the Profiles table. LinkedIn's row
   there says which Chrome profile to sign in to and offers **Open LinkedIn

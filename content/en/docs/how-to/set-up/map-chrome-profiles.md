@@ -309,6 +309,32 @@ name: `ERROR` and a non-zero exit when you named the profile, one
 `WARNING` line and the walk continues when `--profile all` reached it.
 Nothing falls back to another profile or to a Blowhorn-owned folder.
 
+## When an account moves to another Chrome profile
+
+It is easy to sign out of a platform in one Chrome profile and sign in again in
+another without noticing that Blowhorn is mapped to the first. Before an
+activity acts, Blowhorn checks who is signed in on the mapped Chrome profile.
+When that is another account, nothing is sent. When nobody is signed in,
+Blowhorn first signs in there with the stored sign-in, and the activity goes on
+if that works. It does not sign in, and stops, when the account appears to have
+moved, or when another profile is signed in to the platform and its saved
+sign-ins could not be read, so it may be this account. When it stops, the
+message says what your other Chrome profiles show:
+
+| the message says | what it means | what to do |
+| --- | --- | --- |
+| the account appears to have moved to a profile | that Chrome profile is signed in to the platform, and the only sign-in it has saved for it is this account's | sign in again on the mapped profile, or run the `blowhorn chrome map` command the message gives |
+| a sign-in for this account is saved in a profile | it is saved there, but Chrome's files do not show it signed in | check that profile in Chrome |
+| the platform is also signed in in a profile | Chrome's files do not say as which account | check that profile in Chrome |
+| the platform is signed in in a profile whose saved sign-ins could not be read | Chrome locks them while that profile is open, so Blowhorn cannot tell whether it is this account | check that profile in Chrome, then sign in again on the mapped profile, or close the other one and run again |
+| a profile's files could not be read | Blowhorn does not know what is signed in there | check that profile in Chrome |
+| your Blowhorn account also records it in a profile | an earlier check or mapping placed the account there | check that profile in Chrome |
+
+Blowhorn never changes a mapping on its own. This check applies when Blowhorn
+drives your Chrome through the extension or attaches to it (the `cdp` launch
+mode, or `auto` when Chrome is ready). A `persistent` run uses Blowhorn's own
+Chrome folders, so it does not look through your profiles.
+
 ## Remove a mapping
 
 ```bash

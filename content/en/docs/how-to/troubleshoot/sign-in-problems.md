@@ -45,9 +45,17 @@ Check the session first without posting anything:
 blowhorn profile auth --platform x --profile ada
 ```
 
-Under the extension driver the walk runs nowhere: the extension's typing does
-not reach X's sign-in form, so sign in by hand in the tab, or run with
-`--chrome-launch cdp` to use the stored credentials.
+Under the default extension launch mode, `profile auth` types nothing. It
+confirms a session that is already signed in; otherwise it opens X's sign-in
+page and waits for you to sign in by hand. With `--chrome-launch cdp` it tries
+the stored credentials.
+
+A run that finds X signed out signs in with the stored credentials itself.
+Under the extension's
+[classic mode](/docs/reference/chrome/#extension-mode-classic-or-background),
+or with an older extension, it stops before typing, because typing does not
+reach X's sign-in form: sign in by hand in the tab, or run with
+`--chrome-launch cdp`.
 
 Blowhorn types only into the sign-in dialog's own field, and only into a field
 a person could actually click. It never navigates the page away, never submits

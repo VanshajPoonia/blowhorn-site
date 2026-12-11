@@ -55,6 +55,11 @@ entry alone (see [its section](#blowhorn-chrome-extension-status)).
 for setup's confirm step (see [its section](#blowhorn-chrome-discover));
 nothing outside that list, and never a saved password or a cookie's
 value beyond the one named there.
+An activity through the extension or an attach (`cdp`, or `auto` with
+Chrome ready) reads saved-login usernames and session cookies from that
+list too: when the mapped Chrome profile does not show the recorded
+account, it reads them in every other Chrome profile before it stops or
+signs in (see [When an account moves to another Chrome profile](/docs/how-to/set-up/map-chrome-profiles/#when-an-account-moves-to-another-chrome-profile)).
 `blowhorn chrome map` also asks Chrome to open a window on the
 extension's pairing page in the mapped Chrome profile, and creates this
 computer's pairing key outside Chrome's directory (see [Pairing](#pairing)).
@@ -610,6 +615,10 @@ With the extension driver, a run uses one of two behaviors:
 | bringing the tab forward | never. When Blowhorn needs you it turns the Blowhorn group yellow and opens it, posts a notification when "Tell me when something needs me" is on in Posture, and waits for you to click the tab | the same |
 | no Chrome window open | that profile stops and you are asked to open a Chrome window. Opening one itself would bring Chrome in front of what you are doing. A post moves on to the next profile; other commands end there, and nothing that did not happen is recorded | the same |
 
+In background mode a run keeps working while your Mac's display is asleep or
+its screen is locked: focus emulation keeps Blowhorn's tab visible to Chrome,
+so its clicks and typing still land.
+
 background is the default. classic keeps the input and debugger behavior of
 the Chrome Web Store build 1.12.10 (synthetic input, the debugger only while
 an action holds it) with the same tab placement as background, and
@@ -970,9 +979,12 @@ Blowhorn profile directory, with the same handoff as `open-profile`
 (`open -na "Google Chrome" --args --profile-directory=Blowhorn
 --new-window chrome://newtab/` on macOS). With no directory it opens the
 first unused Blowhorn directory in `Local State`: `Blowhorn`, else
-`Blowhorn 2`, `Blowhorn 3`, and so on. A directory outside that family
-is refused and nothing opens, so the command never touches a profile of
-yours. Chrome makes that profile the
+`Blowhorn 2`, `Blowhorn 3`, and so on. Without `--sign-in`, a directory
+outside that family is refused and nothing opens, so the command never
+touches a profile of yours. With `--sign-in` it also opens a directory of
+your own that `Local State` lists, such as `Default` or `Profile 5`, so
+setup can guide a sign-in in a profile you already have; a directory
+`Local State` does not list is refused and nothing opens. Chrome makes that profile the
 first time and opens the same one every time after, so running it again
 for the same directory makes no second profile. That held in a live check
 on Google Chrome 156,

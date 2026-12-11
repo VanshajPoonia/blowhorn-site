@@ -25,9 +25,11 @@ extension. It opens one mapped profile per process, a scheduled job included,
 and refuses by name what the extension cannot do yet. During early access your
 Blowhorn administrator helps you install it.
 
-One case needs another mode today: the extension's typing does not reach X's
-editor or sign-in form, so X posts and X sign-ins stop before anything is
-typed. Run those with `--chrome-launch persistent`.
+One case needs another mode today: in the extension's
+[classic mode](/docs/reference/chrome/#extension-mode-classic-or-background),
+or with an older extension, typing does not reach X's editor or sign-in form, so
+X posts and X sign-ins stop before anything is typed. Run those with
+`--chrome-launch persistent`.
 
 ## Launch Blowhorn's own Chrome
 
