@@ -38,6 +38,8 @@ lint and the tests of the scripts that read a workflow file run in
      section's release lookup on `api.github.com` (`assets/js/download.js`),
      which the privacy page discloses; it is the only host besides github.com
      (links) that a script may name;
+   - `make check-security-headers`: every page has its Content-Security-Policy
+     and the integrity hashes match ([security-headers.md](security-headers.md));
    - `make check-urls`: every public URL and every anchor the site has
      published still exists
      ([`check-site-contract.py`](../.github/scripts/check-site-contract.py)).
@@ -469,7 +471,7 @@ repository, and only the internal environment mounts it.
 | Target | What it does | Output |
 | --- | --- | --- |
 | `make site-build` | Public build (`hugo`, production environment, `renderSegments = ["public"]`), what CI deploys | `public/`, no `/internal/` |
-| `make site-internal-build` | Internal build (`hugo --environment internal`, `renderSegments = ["internal"]`) with the blowhorn clone mounted; renders only `/internal/`, with its own header, footer and navigation, and Docsy offline search over those internal pages only; the output's root page redirects to `/internal/` | `public-internal/`: `/internal/` pages, and `offline-search-index.json` at the output root |
+| `make site-internal-build` | Internal build (`hugo --environment internal`, `renderSegments = ["internal"]`) with the blowhorn clone mounted; renders only `/internal/`, with its own header, footer and navigation, Docsy offline search over those internal pages only, and a Pagefind index for the internal search dialog; the output's root page redirects to `/internal/` | `public-internal/`: `/internal/` pages, `offline-search-index.json` at the output root, and Pagefind UI and index under `/pagefind/` |
 | `make site` / `make site-internal` | Live-reload servers for the two builds (the internal one renders in memory) | http://localhost:1313 |
 
 The internal targets need a blowhorn clone at `BLOWHORN_DIR`
@@ -483,79 +485,34 @@ these with `BLOWHORN_SITE_DIR` (default `../blowhorn-site`).
 `hugo.toml` declares Hugo's default project mounts explicitly
 (`content/en`, `data`, `layouts`, `i18n`, `archetypes`, `assets`, `static`),
 since declaring any mount drops the defaults. `config/internal/hugo.toml`
-adds a module import, `github.com/blowhorn-ai/blowhorn`, with its own mounts:
+adds a module import, `github.com/blowhorn-ai/blowhorn`, with its own mounts.
+That file gives each mount with the reason for it, and
+`hugo config mounts -e internal` prints them resolved. They are:
 
-```toml
-[[module.imports]]
-  path = "github.com/blowhorn-ai/blowhorn"
-  ignoreConfig = true
-  [[module.imports.mounts]]
-    source = "marketing/strategy/hugo/strategy"
-    target = "content/internal/strategy"
-  [[module.imports.mounts]]
-    source = "marketing/strategy/hugo/finance"
-    target = "content/internal/finance"
-  [[module.imports.mounts]]
-    source = "marketing/strategy/finance/blowhorn-breakeven-model.xlsx"
-    target = "content/internal/finance/blowhorn-breakeven-model.xlsx"
-  [[module.imports.mounts]]
-    source = "marketing/strategy/finance/blowhorn-breakeven.html"
-    target = "assets/internal/finance/blowhorn-breakeven.html"
-  [[module.imports.mounts]]
-    source = "marketing/strategy/finance/build"
-    target = "assets/internal/finance/build"
-  [[module.imports.mounts]]
-    source = "marketing/capability-comparison/compare-assistants.csv"
-    target = "assets/internal/compare-assistants.csv"
-    source = "marketing/capability-comparison/compare-personas.csv"
-    target = "assets/internal/compare-personas.csv"
-    source = "marketing/capability-comparison/compare-segments.csv"
-    target = "assets/internal/compare-segments.csv"
-  [[module.imports.mounts]]
-    source = "marketing/brand/hugo/assets"
-    target = "content/internal/assets"
-  [[module.imports.mounts]]
-    source = "marketing/assets.manifest.json"
-    target = "static/internal/marketing-assets/assets.manifest.json"
-  [[module.imports.mounts]]
-    source = "marketing/cast"
-    target = "static/internal/marketing-assets/cast"
-    files = ["**/*-640.webp"]
-  [[module.imports.mounts]]
-    source = "internal/engineering/hugo/engineering"
-    target = "content/internal/engineering"
-  [[module.imports.mounts]]
-    source = "internal/quality/hugo/browser-quality"
-    target = "content/internal/engineering/build-release/browser-quality"
-  [[module.imports.mounts]]
-    source = "internal/design/hugo/design"
-    target = "content/internal/design"
-  [[module.imports.mounts]]
-    source = "internal/design"
-    target = "content/internal/design"
-    excludeFiles = ["hugo/**", "README.md"]
-  [[module.imports.mounts]]
-    source = "internal/specs/hugo/specs"
-    target = "content/internal/specs"
-  [[module.imports.mounts]]
-    source = "internal/specs"
-    target = "content/internal/specs"
-    excludeFiles = ["hugo/**", "README.md"]
-  [[module.imports.mounts]]
-    source = "internal/plans/hugo/plans"
-    target = "content/internal/plans"
-  [[module.imports.mounts]]
-    source = "internal/plans"
-    target = "content/internal/plans"
-    excludeFiles = ["hugo/**", "README.md"]
-  [[module.imports.mounts]]
-    source = "internal/research/hugo/research"
-    target = "content/internal/research"
-  [[module.imports.mounts]]
-    source = "internal/research"
-    target = "content/internal/research"
-    excludeFiles = ["hugo/**", "README.md"]
-```
+- the internal sections' content, from blowhorn's `hugo/` folders: strategy,
+  finance, the asset catalog, messaging, features, engineering and the Browser
+  quality page;
+- files the pages read, mounted into `assets/`: the comparison CSVs, the
+  break-even report and its build output, `features.yaml`,
+  `core-messaging.md` and the Browser quality page's per-run records (the
+  `.json` files under `internal/quality/browser-results`); the break-even
+  model's XLSX mounts beside the finance page as a download;
+- the catalog's images: every image under blowhorn's publish roots
+  (`marketing/`, `desktop/assets/`, `desktop/src/renderer/assets/` and
+  `extension/`, the list in blowhorn's `marketing/assets.publish-roots.txt`),
+  served at `/internal/marketing-assets/` with `marketing/` dropped from the
+  path, beside the asset index `marketing/assets.manifest.json`;
+- the document folders `internal/design`, `internal/specs`, `internal/plans`
+  and `internal/research`, below.
+
+The deploy checks blowhorn out sparse (`internal-site.yml`), so its list must
+cover every mount source. It takes `marketing` whole: the catalog links images
+from any folder under it, and a list of its subfolders left each newly
+cataloged folder out of the deploy, which then failed
+`site-internal-catalog-check`. `test_internal_catalog_mounts.py` fails when a
+mount source is missing from the sparse checkout, when `internal-poll.sh`'s
+copy of the list differs, or when a publish root is no longer mounted at its
+catalog URL.
 
 Four sections render the blowhorn repository's own document folders as
 they are: `internal/design`, `internal/specs`, `internal/plans` and
@@ -564,7 +521,7 @@ designs, specs and research that live only in the repository are on the
 internal site without moving or copying a file. Each area's `hugo/<area>/`
 folder carries only the section scaffold (`_index.md`: title, weight,
 description); the raw mount excludes that folder and the area's root
-`README.md`, which is the folder's GitHub index, not a site page. The
+`README.md`, which is the folder's GitHub index, not a site page.
 Each document carries only `title` (its own first heading) and
 `layout: internal` as front matter, added in place in the repository;
 nothing else about the documents changes. Relative links between
@@ -584,7 +541,16 @@ the project's own mounts from `hugo.toml` carry over (`hugo config mounts
 from its cells, never its name, so a column the CSV gains needs no template
 change: all-status columns stay narrow, a column with any cell over 100
 characters gets a reading width, and the table scrolls sideways in its own
-region at the page's full width. The break-even report is wrapped
+region at the page's full width. The Browser quality page's two tables come
+the same way from `internal/quality/browser-results/`, one JSON file per
+live browser run (`<blowhorn version>/<instant>-<hash>.json`): the page
+calls `{{< internal-browser-quality "by-chrome" >}}` and
+`{{< internal-browser-quality "runs" >}}`, and the shortcode reads every
+mounted file. One file per run, with nothing generated from them committed,
+keeps two pull requests that each record a run from touching the same file.
+The build fails when the shortcode gets another argument or finds no record,
+which means the mount or the deploy's sparse checkout of it is missing. The
+break-even report is wrapped
 by `marketing/strategy/hugo/finance/report/index.md` (layout `internal-raw`),
 and the finance page lists the XLSX and the generator scripts as downloads.
 
@@ -765,20 +731,37 @@ own after a change to anything the internal build is made from:
 - **Product side (blowhorn-ai/blowhorn), polled.** Every 15 minutes the same
   workflow runs `make site-internal-poll`, which asks the GitHub API, with
   `DMG_SOURCE_TOKEN`, whether blowhorn `master` has a commit in the last 30
-  minutes under a mounted path (`marketing/strategy/**`,
-  `marketing/capability-comparison/**`, `marketing/brand/**` including the
-  asset catalog, `marketing/cast/**`, `marketing/store/**`, `marketing/press/**`,
-  `marketing/assets.manifest.json`, or
-  `internal/{engineering,design,specs,plans,research,features}/**`). If so it deploys
-  that `master` SHA. The run fails, rather than skipping, when
+  minutes under a path the internal build checks out: the `paths` list in
+  `.github/scripts/internal-poll.sh`, which
+  `.github/scripts/test_internal_catalog_mounts.py` keeps equal to the
+  workflow's sparse-checkout list. If so it deploys that `master` SHA. The
+  run fails, rather than skipping, when
   `DMG_SOURCE_TOKEN` is missing or cannot read the repository. Polling keeps
   the work on this public repository's free minutes; the private repository
   spends none. A change is redeployed on each poll for about 30 minutes, which
   rides out one delayed or dropped scheduled run without eight repeats.
-- **Product side, pushed.** A client with a token that can dispatch on this
-  repository sends `repository_dispatch` with event type
-  `deploy-internal-site` and optional
-  `client_payload: {"blowhorn_ref": "<sha-or-master>"}`:
+- **Product side, pushed.** blowhorn-ai/blowhorn's
+  `.github/workflows/internal-site-dispatch.yml` hook sends one
+  `repository_dispatch` here for each push to its `master` that touches a path
+  in its `on.push.paths` list. The event type is `deploy-internal-site` and
+  `client_payload.blowhorn_ref` is the pushed SHA, so `internal-site.yml`
+  starts about a minute after the merge and builds that exact commit. The hook
+  runs on blowhorn's self-hosted runners (`blowhorn-staging-runners`, with no
+  GitHub-hosted fallback), so it spends none of that private repository's
+  billed minutes. It checks nothing out and makes one `curl` call with
+  blowhorn's `SITE_DISPATCH_TOKEN` secret, and fails at its first step when
+  that secret is empty. A newer matching push cancels a hook run still in
+  progress, and the newer run sends its own SHA.
+
+  The hook's path list is kept by hand, apart from the mounts here, and on
+  blowhorn `master` it does not name every mounted folder. A merge that
+  touches only folders missing from it, or any merge while the hook does not
+  run, waits for the poll above (about 15-45 minutes). When the internal build
+  mounts a new blowhorn folder, add it to the hook's `on.push.paths` in
+  blowhorn as well as to the sparse checkout and the poll here.
+
+  Any other client with a token that can dispatch on this repository sends
+  the same event, with `blowhorn_ref` a SHA or `master` (the default):
 
   ```sh
   gh api repos/blowhorn-ai/blowhorn-site/dispatches \
@@ -786,10 +769,7 @@ own after a change to anything the internal build is made from:
   ```
 
   `make site-internal-dispatch` in a blowhorn clone sends it with the
-  operator's own gh sign-in. Nothing in blowhorn-ai/blowhorn sends it on a
-  merge: every Actions run in that private repository bills its minutes, so
-  its old `internal-site-dispatch.yml` hook was deleted (December 2026) and
-  the poll above picks a merge up within about 15-45 minutes.
+  operator's own gh sign-in.
 - **By hand.** From a blowhorn-ai/blowhorn clone (or here):
   `make site-internal-deploy` (`REF=<branch|tag|sha>` to build something other
   than master, `WATCH=0` to not wait) runs the workflow by
@@ -810,13 +790,15 @@ The workflow, in order (each step is a make target):
    and login methods, reads them back, and fails unless they are exactly the
    managed default-deny pair with the configured domains, emails and login
    methods. This runs before any private content reaches the runner.
-4. Checks out blowhorn-ai/blowhorn (sparse: `marketing/strategy`,
-   `marketing/capability-comparison`, `marketing/brand`, `marketing/cast`,
-   `marketing/store`, `marketing/press`, `marketing/assets.manifest.json`, `internal/engineering`,
-   `internal/design`, `internal/specs`, `internal/plans`,
-   `internal/research`, `internal/features`) with the read-only deploy key.
+4. Checks out blowhorn-ai/blowhorn with the read-only deploy key, sparsely:
+   only the paths in the step's `sparse-checkout` list.
+   `.github/scripts/test_internal_catalog_mounts.py` fails when a source
+   that `config/internal/hugo.toml` mounts from blowhorn is missing from
+   that list, or when the list and the poll's `paths` differ.
 5. `site-internal-build` with `BASE_URL=https://internal.blowhorn.ai/`, output
-   suppressed.
+   suppressed; it generates Pagefind's internal-only index after Hugo.
+   `site-internal-search-check` confirms the UI and index are present before
+   deployment.
 6. `site-internal-worker-deploy`: `wrangler deploy` with a filtered summary,
    then `verify-worker` (workers.dev and previews off).
 7. `site-internal-verify`: unauthenticated probes of `/`, a deep link, an
@@ -870,8 +852,12 @@ checkout after building. Keep it that way in any change to the workflow or
   `sync-docs.yml` and `product-ci.yml`): read access to blowhorn-ai/blowhorn.
   `internal-site-auto.yml` passes it only to the scheduled poll, which sends
   it only to the GitHub API.
-- `SITE_DISPATCH_TOKEN` (secret on blowhorn-ai/blowhorn): no longer read by
-  anything since its dispatch hook was deleted; delete the secret there.
+- `SITE_DISPATCH_TOKEN` (secret on blowhorn-ai/blowhorn, not here): read by
+  its `internal-site-dispatch.yml` hook to send `deploy-internal-site` here.
+  It must be able to create a `repository_dispatch` on this repository
+  (fine-grained Contents: write on blowhorn-ai/blowhorn-site, or a classic
+  `repo` or `public_repo` scope). Without it the hook fails and blowhorn
+  merges wait for the poll.
 
 ### Changing who can read it
 

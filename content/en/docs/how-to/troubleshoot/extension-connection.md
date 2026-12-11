@@ -5,40 +5,58 @@ weight: 194
 ---
 
 
-When a run says the extension is not connected, ask the extension itself
-first. This command opens no tab and contacts no platform:
+When a run says the extension is not connected, check its status. On Windows,
+run `blowhorn chrome --help` first. If your installed build does not list
+`extension-status`, [update the Windows preview](/docs/how-to/set-up/install-on-windows-preview/#update-and-remove).
+Until then, use `chrome://extensions` to check whether Blowhorn is installed
+and turned on in the Google Chrome profile you use.
+
+If `extension-status` is listed, it opens no tab and contacts no platform:
 
 ```bash
 blowhorn chrome extension-status
 ```
 
-It reports whether the extension directory is installed, whether the native
-host manifest is missing, current or stale against the checkout, which install
-route is on disk (policy, external, or none), and whether the extension
-answers hello on its socket. An answered hello proves the extension is loaded
-in the real Google Chrome and talking.
+The report describes the native host manifest, install route and connection.
+An answered hello confirms the extension is loaded in Google Chrome and
+talking to Blowhorn. A registration or manifest alone does not confirm that.
+
+## Extension not installed
+
+The native host and the Chrome extension are separate. If Blowhorn is missing
+from `chrome://extensions` in the Google Chrome profile you use, add it from
+[the Chrome Web Store](/docs/how-to/set-up/install-the-chrome-extension/#from-the-chrome-web-store)
+in that profile. If it is already listed but turned off, turn it on instead.
 
 ## Not connected
 
-Work through the report top to bottom: a missing directory or manifest means
-the install did not finish, so install it again with your administrator. A
-stale manifest means the checkout moved on without it. A run repairs that
-itself on demand: it repairs the native host, registers the extension for
-the mapped profile's data directory when nothing is there yet, and
-re-probes hello once.
+### Windows preview
 
-A scheduled run goes further: if a native host process left by an earlier
-upgrade is still answering in that profile's place, it ends that process by its
-own process id first, which is usually enough on its own. Ahead of a run,
-ensure it for one mapped profile with `blowhorn chrome extension-install
---profile <name> --ensure`.
+If your build lists `extension-status`, run `blowhorn chrome extension-status
+--json`. Check both `registered_manifest_path` and `manifest_state`. An empty
+registration (`registered_manifest_path` is `null`) means Chrome has no
+per-user registration to find the host, even when the manifest file on disk
+is current.
 
-If the socket is still missing after the ensure and Chrome is running,
-relaunch Chrome with that profile (or accept the install offer). When
-Chrome is closed, the run opens it on that profile itself and says so
-(see [Opening Chrome when it is closed](/docs/reference/chrome/#opening-chrome-when-it-is-closed)).
-While another run holds the bridge, no ensure runs: wait for it to finish
-and recheck.
+If registration is absent or the manifest is missing or stale, run
+`blowhorn chrome extension-install` from the same Windows account you use to
+open Chrome, then check status again. The command registers the native host;
+it does not add the extension to a profile. Do not switch to an administrator
+account or use `--profile` or `--ensure` for Windows registration. If Chrome
+reports the extension is on and status still shows no connection, close and
+reopen Chrome from your Windows desktop, then check again.
+
+### macOS
+
+A run repairs a missing or stale native host on demand. If the Chrome profile
+has no install route, the run registers the extension for that profile and
+checks the connection again. Ahead of a run, check one mapped profile with
+`blowhorn chrome extension-install --profile <name> --ensure`.
+
+If the socket is still missing after the check and Chrome is running, reopen
+Chrome in that profile or accept the install offer. When Chrome is closed,
+[the run opens it on that profile](/docs/reference/chrome/#opening-chrome-when-it-is-closed).
+While another run holds the bridge, wait for it to finish and check again.
 
 ## Version mismatch after an update
 
@@ -52,14 +70,14 @@ work with your Blowhorn app yet." instead of "You're all set". To update it:
    does. If a run is at work, the update waits until that run finishes.
 3. If the panel says Chrome checked a moment ago, wait a few minutes and
    click **Check for update** again.
-4. Run `blowhorn chrome extension-status` again until hello answers.
+4. If your build lists `extension-status`, run it again to check the connection.
 
 If the panel says Chrome has no newer version, the Chrome Web Store has
 not published one yet, or the extension was loaded unpacked. For a store
 install, take the
 [store update](/docs/how-to/set-up/install-the-chrome-extension/#from-the-chrome-web-store)
 once it is published (never load it unpacked over a store install). For
-an unpacked copy, run
+an unpacked copy on macOS, run
 `blowhorn chrome extension-install --profile <name> --ensure` and
 relaunch Chrome. The ensure leaves a store install alone, since Chrome's
 updater owns it, and never forces a store update.

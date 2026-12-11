@@ -139,8 +139,26 @@ is the one the command and the service read, and the other way round.
   Windows 11 computer, before sign-in. To read the package back and send it,
   see [Send a support package](#send-a-support-package).
 
+- Slack as one of your profiles: `blowhorn slack send`, `edit`, `delete` and
+  `react`, and the `slack profiles` and `slack whoami` reads. They use the
+  Slack sign-in your profile already holds in your Blowhorn account and open
+  no browser. Built and tested elsewhere, not yet tried on a real Windows
+  computer.
+
+- The `blowhorn`, `blowhorn-axi` and `blowhorn-mcp` commands in any new
+  terminal. When you press **Continue** in setup, the app adds its own folder,
+  `%LOCALAPPDATA%\Programs\Blowhorn\resources\engine\bin`, to your user
+  `PATH` (never the computer-wide one), and keeps it there on every start.
+  Terminals already open keep their old `PATH`: open a new one. Removing the
+  app takes the folder off your `PATH` again. `npx blowhorn-axi` finds the
+  same `blowhorn-axi.exe`, with or without the `PATH` entry. Built and tested
+  elsewhere, not yet tried on a real Windows computer.
+
 ## What does not work yet
 
+- Capturing a Slack sign-in for a profile (`blowhorn profile auth --platform
+  slack`): it opens Chrome, so it waits on the Chrome extension below. Capture
+  it on macOS; the Windows app then uses it.
 - Posting to X, LinkedIn, Reddit, Hacker News and Bluesky. A command the
   Windows engine does not answer says so plainly, points you to
   `blowhorn --help` for the ones it does, and changes nothing.
@@ -150,21 +168,21 @@ is the one the command and the service read, and the other way round.
   row for any other command is left for another computer to run, and
   `blowhorn schedule why` says so. Nobody has yet watched it start at a real
   sign-in.
-- The Chrome extension doing anything with the app. The app registers the
-  connection for your user when it starts, Chrome starts it, and
-  `blowhorn chrome map` opens the connect page, but finishing the pairing and
-  acting on a page have not been tried on Windows yet. The app cannot yet tell
-  whether the extension is connected (`blowhorn chrome extension-status` is
-  not available on Windows yet), so setup does not show it.
+- A live connection and page action through the Chrome extension have not
+  been verified on Windows. The app registers the native host for your user,
+  and `blowhorn chrome map` opens the connect page. Check `blowhorn chrome --help`
+  on your installed build before using `extension-status`, `discover` or
+  `create-profile`: those commands are not in every preview. An answered
+  hello from `extension-status` confirms the extension and host can talk; a
+  manifest or registration by itself does not. See
+  [Windows extension troubleshooting](/docs/how-to/troubleshoot/extension-connection/#windows-preview).
 - From the app on Windows, these are not available yet:
 
   - the first-run setup step (`blowhorn setup`)
-  - finding the accounts signed in to your Chrome profiles and confirming
-    them (`blowhorn chrome discover` and `chrome confirm`)
+  - confirming the accounts in your Chrome profiles (`chrome confirm`)
   - installing the extension in every Chrome profile and turning it on in
     one (`chrome extension-install --all-profiles`, `chrome extension-enable`)
-  - opening a profile's Chrome window (`chrome open-profile`,
-    `chrome create-profile`)
+  - opening a profile's Chrome window (`chrome open-profile`)
   - the front tab (`chrome active-tab`)
   - stopping every computer (`blowhorn stop --all`)
   - checking sign-ins (`blowhorn profile status --check-sessions`)

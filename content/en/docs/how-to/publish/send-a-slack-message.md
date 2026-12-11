@@ -68,7 +68,10 @@ blowhorn slack react --profile work --target "https://acme.slack.com/archives/C0
 
 Edit and delete work only on a message that profile sent through
 `blowhorn slack send`; anything else is refused as `not_sent_by_profile`,
-even when your session could delete it in Slack.
+even when your session could delete it in Slack. A successful delete marks
+the send ledger entry deleted: deleting again answers locally as already
+deleted, and editing a deleted message is refused as `already_deleted`,
+both without calling Slack.
 
 ## Send the queued activities
 

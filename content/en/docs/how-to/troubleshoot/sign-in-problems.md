@@ -10,6 +10,22 @@ profile, or run `blowhorn profile auth` for that platform. Scheduled passes
 never wait for a person: an unattended job whose session is gone fails by
 name instead of hanging.
 
+## Blowhorn account
+
+This is separate from signing in to LinkedIn, X or Reddit. When the app or
+`blowhorn auth login` opens the sign-in page, finish in the browser and choose
+**Allow**. If the page asks you to update Blowhorn, update it and start sign-in
+again. If you see **Authorization complete**, return to the app or terminal;
+the browser tab can stay open.
+
+If the browser stays on a Blowhorn error page, the app or terminal is still
+waiting for a sign-in response. Cancel the wait and try again. If you just
+created the account, verify your email first; do not create another account.
+The command stops waiting after ten minutes. If you cannot reach the sign-in
+page at all, check your internet connection before trying again. If the same
+error comes back, [contact support](https://blowhorn.ai/support/) with the
+message shown on the page, not the sign-in link or any verification code.
+
 ## LinkedIn
 
 When LinkedIn challenges the session or signs it out, the run stops and names

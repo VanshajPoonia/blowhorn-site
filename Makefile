@@ -39,9 +39,10 @@ include .github/build/Makefile.show-help.mk
 #   setup-ci           Install the exact locked dependencies (npm ci), as CI does.
 #   validate-html      Production build, then html-validate on every page.
 #   check-third-party  Production build, then fail on any request to another host.
+#   check-security-headers  Production build, then fail on a missing CSP, integrity hash or security.txt.
 #   check-urls         Production build, then fail on a lost public URL or anchor.
 #   site-check         Production build once, then validate-html, check-links,
-#                      check-third-party, check-urls, check-no-internal,
+#                      check-third-party, check-security-headers, check-urls, check-no-internal,
 #                      check-theme, check-platform-docs, check-naming,
 #                      check-action-matrix, check-platform-pages,
 #                      check-download-links and check-install-cta (site.yml).
@@ -77,6 +78,9 @@ include .github/build/Makefile.show-help.mk
 #                      BLOWHORN_DIR, default ../blowhorn) into public-internal/.
 #                      BASE_URL=... sets the base URL (the deploy passes
 #                      https://internal.blowhorn.ai/).
+#   site-internal-search-check
+#                      Verify the internal build includes Pagefind's UI and
+#                      generated search index.
 #   site, site-internal
 #                      Live-reload servers for the two builds.
 #   site-internal-deploy
@@ -243,13 +247,23 @@ site-internal-build: check-go check-deps check-blowhorn
 	if [ -n "$(BASE_URL)" ]; then \
 		base_url="$(BASE_URL)"; \
 		base_url="$${base_url%/}/"; \
-		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal -- --baseURL "$$base_url"; \
+		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal -- --baseURL "$$base_url" && \
+		npm run index:search:internal; \
 	else \
-		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal; \
+		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal && \
+		npm run index:search:internal; \
 	fi
 
 
-.PHONY: site-internal-catalog-check
+.PHONY: site-internal-search-check site-internal-catalog-check
+## Fail unless the internal build contains Pagefind's UI and generated search index.
+site-internal-search-check:
+	@test -s public-internal/pagefind/pagefind-ui.js \
+		&& test -s public-internal/pagefind/pagefind-ui.css \
+		&& test -s public-internal/pagefind/pagefind-entry.json \
+		&& find public-internal/pagefind -type f -name '*.pf_index' -print -quit | grep -q . \
+		|| { echo "Internal Pagefind output is missing; rerun make site-internal-build."; exit 1; }
+
 ## Fail if the built internal catalog references a marketing-assets file missing from public-internal/: make site-internal-catalog-check (after site-internal-build).
 site-internal-catalog-check:
 	$(PYTHON) .github/scripts/check-internal-catalog.py
@@ -337,6 +351,10 @@ check-docs-headings:
 check-third-party: site-build
 	python3 .github/scripts/check-third-party.py $(BUILD_DIR)
 
+## Build for production, then fail if a page lost its Content-Security-Policy, a first-party script or stylesheet lost a matching integrity hash, or /.well-known/security.txt is missing, invalid or near expiry (docs/security-headers.md).
+check-security-headers: site-build
+	python3 .github/scripts/check_security_headers.py $(BUILD_DIR)
+
 ## Build for production, then fail if a published URL or anchor is gone.
 check-urls: site-build
 	python3 .github/scripts/check-site-contract.py $(BUILD_DIR)
@@ -393,7 +411,7 @@ check-platform-pages: site-build
 	python3 .github/scripts/check_platform_pages.py $(BUILD_DIR)
 
 ## Build for production once, then validate-html, check-links, check-third-party and check-urls, plus check-schemas (what site.yml runs).
-site-check: check-schemas validate-html check-docs-headings check-links check-third-party check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
+site-check: check-schemas validate-html check-docs-headings check-links check-third-party check-security-headers check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
 
 ## Production build, then fail if any built page or script links to /releases/latest/download (an axi release can hold Latest; build download URLs from data/download.json).
 check-download-links: site-build
@@ -748,6 +766,7 @@ clean:
 	validate-html \
 	check-docs-headings \
 	check-third-party \
+	check-security-headers \
 	check-urls \
 	site-check \
 	check-no-internal \
