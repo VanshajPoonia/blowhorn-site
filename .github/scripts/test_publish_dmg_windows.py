@@ -99,6 +99,14 @@ class RunAndJobChecksTest(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(windows.WindowsError):
                 windows.check_run(good_run(**change), REPO, "3.0.5")
 
+    def test_a_run_from_either_build_path_passes(self):
+        # build-windows.yml lists its "Windows build on win11" job on both paths: skipped on the
+        # GitHub-hosted one, success on the win11 one, where "Windows build" is the GitHub-hosted job
+        # that signed win11's engine and app (and fails unless the win11 job succeeded).
+        for win11 in ("skipped", "success"):
+            with self.subTest(win11=win11):
+                windows.check_jobs({"jobs": [{"name": "Windows build on win11", "conclusion": win11}, *good_jobs()["jobs"]]})
+
     def test_build_and_smoke_must_both_succeed(self):
         windows.check_jobs(good_jobs())
         for jobs in (

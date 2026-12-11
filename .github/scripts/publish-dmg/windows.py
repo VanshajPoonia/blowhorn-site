@@ -13,7 +13,10 @@ release is never created with a Windows build nobody verified:
 - the run is this repository's build-windows.yml, started by workflow_dispatch
   on master, and it completed with success;
 - the latest attempt's "Windows build" and "Windows smoke" jobs both succeeded
-  (a skipped smoke is not a verified installer);
+  (a skipped smoke is not a verified installer). That holds on both of
+  build-windows.yml's paths: "Windows build" is always the GitHub-hosted job
+  that signed the installer, and on the win11 path it fails unless "Windows
+  build on win11" built the engine and the app;
 - the run name, "Build Windows preview <version> <ref>", names this release's
   version and the product commit desktop-v<version> (or
   refs/releases/desktop-v<version>) points at, the same rule a signed DMG build

@@ -280,18 +280,69 @@ make build-dmg-log RUN=<run id> JOB=adhoc   # or JOB=signed; KEY=<identity file>
 
 ## Building the Windows preview installer
 
-`build-windows.yml` builds an early-tester Windows installer (per-user, x64, Rust engine only) on the free `windows-latest` runner. It is manual only:
+`build-windows.yml` builds an early-tester Windows installer (per-user, x64, Rust engine only). It is manual only, and by default it builds on the free `windows-latest` runner:
 
 ```sh
 gh workflow run build-windows.yml -f ref=<product commit sha> -f version=<X.Y.Z>
 ```
 
-- It runs no Linux gates (they left the workflow on December 4): the payload check runs inside the Windows job. That job runs unattended under the `windows-preview-signing` environment, which is restricted to this repository's `master` branch (a custom branch policy) and has no required reviewers: a run dispatched on `master` starts without an approval, and a run from any other branch cannot reach the signing secrets. It checks the private product out sparsely with the read-only `DMG_SOURCE_TOKEN`, as the DMG build does.
-- The installer is signed with one self-signed development certificate. Its private key and password are the `WINDOWS_PREVIEW_CERT_PFX_BASE64` and `WINDOWS_PREVIEW_CERT_PASSWORD` secrets of the `windows-preview-signing` environment, passed to the build step alone. Only the public `.cer` is ever published. Testers see SmartScreen once and choose "More info", then "Run anyway".
+Its `runner` input picks the build path for one run. `github-hosted`, the default, builds and signs everything on GitHub-hosted runners, so a release never depends on another machine being online; the product's release dispatches this path. `win11` builds the engine and the app on the self-hosted west-win11 machine and signs them on GitHub-hosted runners; `make win11-build` starts it ([Building on win11](#building-on-win11)). The run name, the job names `Windows build` and `Windows smoke` and the `blowhorn-windows-preview` artifact are the same on both paths, so `publish-dmg.yml` and the product's release accept a run from either.
+
+- It runs no Linux gates (they left the workflow on December 4): the payload check (`.github/scripts/build-windows/resolve.py`) runs inside each job that checks the product out. That job runs unattended under the `windows-preview-signing` environment, which is restricted to this repository's `master` branch (a custom branch policy) and has no required reviewers: a run dispatched on `master` starts without an approval, and a run from any other branch cannot reach the signing secrets. It checks the private product out sparsely with the read-only `DMG_SOURCE_TOKEN`, as the DMG build does.
+- The installer is signed with one self-signed development certificate. Its private key and password are the `WINDOWS_PREVIEW_CERT_PFX_BASE64` and `WINDOWS_PREVIEW_CERT_PASSWORD` secrets of the `windows-preview-signing` environment, passed to the build step of the GitHub-hosted `Windows build` job alone, on both paths. Only the public `.cer` is ever published. Testers see SmartScreen once and choose "More info", then "Run anyway".
+- Right after that step, "Check the signatures" (`.github/scripts/build-windows/signatures.py`) lists every `.exe`, `.dll` and `.node` file electron-builder packed and the installer itself, with `Get-AuthenticodeSignature`'s status and whether the preview certificate signed it, and fails unless the installer and every `.exe` carry an intact preview signature (an untrusted self-signed root reads `UnknownError`, a changed file `HashMismatch`). It prints file names only, never product output.
 - Build output goes to a log under `RUNNER_TEMP` that is never printed, uploaded or cached. The build job's only artifact is `blowhorn-windows-preview`, the installer and its `.sha256`, kept 1 day; the smoke job keeps an app screenshot for 3 days.
 - A second job, `smoke-windows`, downloads that artifact on a fresh Windows runner and runs `.github/scripts/build-windows/smoke.py`: a silent install into a throwaway folder, the packaged engine answering `--version`, `config show` and `platforms capabilities --json` with every user folder pointed at throwaway ones, and the uninstaller. It also runs a real signed-out `schedule tick` in the throwaway folders, which must exit with its named cause and leave its heartbeat, and a `report --no-open` with no data, which must write its page, and a real pass against a loopback stand-in Cloud (`tick_stub.py`, 127.0.0.1 only, made-up ids, the contract suite's `{now_minus_...}` time placeholders filled as the suite fills them) with one due `report` row, which must claim it, run it as the engine's own child and release it, and the resident `service run` against the same stand-in, which must run that pass and write its state, and the sign-in task through install, `service stop` (which disables it, so it stays stopped), a status that reads stopped, and uninstall. It prints a label and ok or failed per check and never the product's output. It holds no secret. The Chrome lab (`chrome_lab.py`) is its own step on its own install and runs whatever the smoke said (`if: ${{ !cancelled() }}`), so each reports and the job fails if either does; it drives a throwaway Google Chrome over the DevTools pipe and also checks the engine's `chrome status`, `chrome profiles` and `chrome map` against it: status must read Chrome installed, versioned, running and its profiles readable, `profiles` and `map` run against a loopback stand-in Cloud (`ProfilesCloud`, `GET /api/profiles` only, one made-up profile), the pairing page `map` hands off must appear as a `chrome-extension://` target (never printed, it carries a token), and once Chrome stops, status must read it not running. Labels and ok or failed only.
 - The installer ships on the desktop `vX.Y.Z` release itself, next to the DMG, through `publish-dmg.yml`'s `windows_run_id` ([below](#publishing-the-windows-preview-with-the-release)). Both repositories enforce immutable releases, so it has to be on the draft before that release is published; `gh release upload` to a published release is refused. Through 3.0.4 each installer shipped instead as its own pre-release, tagged `windows-vX.Y.Z` and named "Blowhorn for Windows (preview)" (for example <https://github.com/blowhorn-ai/blowhorn-site/releases/tag/windows-v3.0.4>); those stay as they are, and a new version gets no `windows-v*` release.
 - Never tag a Windows build `vX.Y.Z` or `vX.Y.Z-<suffix>` on its own: any created release whose tag matches the desktop schema starts `release-desktop.yml`, which dispatches a real desktop cut (the old `v0.0.1-preview.N` pre-releases each did). `release-desktop.yml` skips `windows-v*`, as it skips `axi-v*`.
+
+### Building on win11
+
+The `win11` path builds the slow part, the Rust engine and the app, on the self-hosted west-win11 machine, where the cargo registry, the Rust target, the toolchains and the pnpm store stay warm between builds, and keeps everything that signs or tests on GitHub-hosted runners. It is an option for a faster build; the default path does not need win11 and the product's release never uses it.
+
+Run it from a machine that reaches win11 over `ssh win11` (as the win11 user whose profile is on `W:`), with `gh` logged in as an administrator of this repository (generating a runner config needs it; unset `GITHUB_TOKEN` and `GH_TOKEN` to use the keyring login):
+
+```sh
+make win11-runner-setup                                         # once per runner version
+make win11-build REF=<product commit sha> VERSION=<X.Y.Z>       # BRANCH=master by default
+```
+
+`make win11-runner-setup` installs the pinned GitHub Actions runner (version and SHA-256 in `.github/scripts/build-windows/win11/install-runner.ps1`) into `W:\blowhorn-site-runner`, a folder no other runner uses, and registers nothing. `make win11-build` (`.github/scripts/build-windows/win11_runner.py`) then, for one run:
+
+1. Refuses while any runner is registered on this repository or a runner process runs on win11, and copies `run-once.ps1` and `job-started.ps1` into the runner folder.
+2. Draws a one-time label, `blowhorn-win11-<8 hex digits>`, and dispatches `build-windows.yml` with `runner=win11` and `win11_label=<that label>`.
+3. Waits for the run's `Windows build on win11` job to queue for that label, and cancels the run instead of going on when any other waiting job in the repository could be handed a runner with only that label.
+4. Asks GitHub for a just-in-time (JIT) runner config with that label alone (`POST /repos/blowhorn-ai/blowhorn-site/actions/runners/generate-jitconfig`, runner group 1). `gh` writes it into a pipe that becomes the standard input of `run-once.ps1` on win11 over ssh; the script hands it to the runner as `ACTIONS_RUNNER_INPUT_JITCONFIG` in the runner's own process environment and removes it from its own as soon as the runner starts. It is never in a file, on a command line, in a log or printed. While it runs, the runner keeps its own registration in its folder (`.runner`, `.credentials` and `.credentials_rsaparams`, the key encrypted for the win11 user with Windows' DPAPI), as every runner does; `run-once.ps1` deletes them when it exits, and they are worthless once the runner deregisters.
+5. The runner takes that one job and deregisters (a JIT runner is ephemeral). The script then checks the job ran on that runner, that the repository lists no runner (it deletes one that is still there) and that no runner process is left on win11, waits for the GitHub-hosted signing and smoke jobs, and prints each job's and step's time. A runner process left on win11 fails the command, after the run has concluded and been reported. A run it gives up on before the runner took its job is cancelled, including one it found only while waiting (when the dispatch printed no run URL) and one whose wait timed out or whose jobs could not be read, so no job waits a day for a runner.
+
+What runs where on the `win11` path:
+
+| Job | Runner | What it does | Secrets |
+|---|---|---|---|
+| `Windows build on win11` | win11, under the one-time label | Checks the product out (`checkout-product`), installs the toolchains and the desktop package, then runs every step of the product's `packageWindowsPlan()` before the installer: the Rust-only engine and the app (`.github/scripts/build-windows/package_part.mjs build`). Uploads the app's `out/` and the engine's `build/engine/` as `blowhorn-windows-win11-build`, kept 1 day: the same files the installer ships | `DMG_SOURCE_TOKEN` only, inside `checkout-product`. No environment, no signing secret; the build part refuses to start while `CSC_LINK`, `CSC_KEY_PASSWORD`, `WIN_CSC_LINK` or `WIN_CSC_KEY_PASSWORD` is set, and `run-once.ps1` removes them from the runner's environment |
+| `Windows build` | `windows-latest` | Refuses unless the win11 job succeeded, checks the product out, installs the desktop package, takes win11's `out/` and `build/engine/`, and runs the plan's installer step alone (`package_part.mjs installer`): electron-builder packs the app and signs `Blowhorn.exe`, every `.exe` it ships (the engine's binaries) and the installer, exactly as `pnpm package:win` does on the default path. Then the signature check, staging and the `blowhorn-windows-preview` artifact, as on the default path | the signing secrets, in its build step only, under `windows-preview-signing` |
+| `Windows smoke` | `windows-latest` | Unchanged | none |
+
+The split follows the product's own plan: `package_part.mjs` imports `desktop/scripts/package-win.mjs`'s `packageWindowsPlan()` and cuts it before its one `electron-builder` step, which must be the last. If the product changes that shape, both parts refuse with "update package_part.mjs" instead of splitting somewhere else. A build part that fails prints the same `package-win: <step> failed (exit N)` line as the default path.
+
+Measured on December 7 at product `1ab726a` (3.0.5), with the Rust target warm from an earlier build: the win11 job took 8m45s, of which the engine and the app took 6m43s, against 13m02s for the whole `package:win` step on `windows-latest` (run of 3.0.5, December 5). Its first site checkout took 24s and the product checkout 55s; later runs fetch into the kept `_work` folder.
+
+On win11 the job runs as the ssh user with everything on `W:`: `TEMP` and `TMP` (`W:\cache\temp`), the tool cache (`W:\cache\_tool`, Node.js from `setup-node`), the npm cache and pnpm store (`W:\cache\npm`, `W:\cache\pnpm-store`), `CARGO_HOME` and `RUSTUP_HOME` in that profile, `CARGO_TARGET_DIR` (`W:\cache\cargo-target`, kept warm), the electron caches, and the runner's `_work` (checkouts, kept between runs) and `_diag` folders. It uses the machine's own Git for Windows, Visual Studio build tools and Python, and changes none of them. One write lands on `C:`: the runner's .NET runtime leaves an empty servicing marker (a "breadcrumb") in `C:\ProgramData\Microsoft\NetFramework\BreadcrumbStore` for each .NET assembly version it loads, as every .NET app does, and only when the marker is not there yet (the first win11 job added 17; the same runner version adds none after that). `run-once.ps1` stops the runner after 75 minutes (the job's own cap is 40).
+
+**Who can start it.** `build-windows.yml` has only a `workflow_dispatch` trigger, which needs write access to this repository. The win11 job's `runs-on` is the dispatch's own `win11_label` input, and its `if` requires `runner == 'win11'` and a `blowhorn-win11-` label. No other workflow names a win11 label, and every other job in every workflow runs on a GitHub-hosted label (`test_build_windows.py` pins both), so no `pull_request` or `push` run of this repository's workflows can ask for win11. A fork's pull request can bring its own workflow file, so the runner is guarded at the runner too:
+
+- no runner exists between builds; the JIT runner is registered after the dispatch, under a label nobody could know in advance, and takes one job;
+- `make win11-build` refuses before registering it when any other waiting job could take it;
+- its job-started hook (`job-started.ps1`, `ACTIONS_RUNNER_HOOK_JOB_STARTED`) refuses, before any step, every job that is not a `workflow_dispatch` of this repository's `build-windows.yml` from a branch, job `build-windows-win11`. A nonzero exit fails the job and skips the steps with a default condition, but it does not stop a step with an unconditional condition (`if: always()`, `failure()` or `!cancelled()`), so the hook also stops the runner's worker process tree when it refuses a job, and the win11 job must never gain such a step (`test_build_windows.py` pins that);
+- `run-once.ps1` holds a machine-wide mutex (`Global\BlowhornWin11Runner`) from before its first check until its last cleanup, so a second `make win11-build` for another ref, which the workflow's per-ref concurrency group does not serialize, refuses instead of deleting the first one's registration files.
+
+**Known risks** (none is a signing risk: no signing secret reaches win11):
+
+- The job runs as the win11 user, so it can read whatever that account can: its SSH keys and CLI logins, other checkouts on the machine, and its files on `W:`. A malicious product commit or dependency (a cargo build script, a Vite plugin) run by this job would run with that reach. A dedicated low-privilege Windows account for the runner would narrow it; it is not set up, because creating one changes the machine itself.
+- The job can reach whatever win11 reaches. On December 7 the SSH ports of imac, mac-mini and mac64 on the office network and of bastion on the internet answered from win11, as did github.com over HTTPS; win11's firewall blocks no outbound traffic. Nothing in the build needs the LAN.
+- `DMG_SOURCE_TOKEN` (read-only on the product repository) is in the job's checkout step on win11, as it is on GitHub-hosted runners; the product's source stays in the runner's `_work` folder between runs.
+- The signing job signs whatever win11 built. The smoke still tests the signed installer, but a compromised win11 could get its own binaries signed with the preview certificate (self-signed, trusted by no one by default).
+- `blowhorn-windows-win11-build`, like `blowhorn-windows-preview`, is an artifact of a public repository: any signed-in GitHub user can download it during its day. It holds only files the installer ships.
 
 ### Publishing the Windows preview with the release
 
@@ -314,7 +365,10 @@ published, so the release script runs these steps in this order:
    reviewers. Signing stays on that GitHub-hosted job; nothing in the publish signs
    or sees a signing secret.
 4. Wait for the run to complete. Both `Windows build` and `Windows smoke` must
-   conclude `success` (a skipped smoke is not a verified installer).
+   conclude `success` (a skipped smoke is not a verified installer). A run from
+   the [win11 path](#building-on-win11) is accepted too: its `Windows build` is the
+   GitHub-hosted job that signed, and it fails unless `Windows build on win11`
+   succeeded.
 5. Within 1 day of that run (the artifact's retention), send the `publish-dmg`
    dispatch below with `windows_run_id` set. If the Windows build failed, is still
    running, or is not wanted, send it without `windows_run_id`: the Mac release never
@@ -348,7 +402,9 @@ failure fails the run with nothing created:
 
 - the run is this repository's `build-windows.yml`, a `workflow_dispatch` on `master`,
   completed with `success`;
-- its latest attempt's `Windows build` and `Windows smoke` jobs both succeeded;
+- its latest attempt's `Windows build` and `Windows smoke` jobs both succeeded, on
+  either build path (the `Windows build on win11` job is skipped on the default path
+  and must have succeeded for `Windows build` to pass on the win11 path);
 - its run name names this release's version and the product commit that
   `desktop-vX.Y.Z` (or `refs/releases/desktop-vX.Y.Z`) points at, resolved with the
   read-only `DMG_SOURCE_TOKEN` on api.github.com, the rule a signed DMG build follows;
