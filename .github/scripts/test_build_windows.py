@@ -197,7 +197,10 @@ class BuildWindowsWorkflowTest(unittest.TestCase):
         # The one other reader is `running_from`, which keeps only lines matching a strict process-name-and-count pattern.
         self.assertEqual(
             script.count("done.stdout"),
-            script.count("handover_line(done.stdout)") + script.count("json.loads(done.stdout)") + script.count("in done.stdout.splitlines() if re.fullmatch("),
+            script.count("handover_line(done.stdout)")
+            + script.count("json.loads(done.stdout)")
+            + script.count("in done.stdout.splitlines() if re.fullmatch(")
+            + script.count("NOT_AVAILABLE_CODE in done.stdout"),
         )
         self.assertIn('re.fullmatch(r"[A-Za-z0-9._-]{1,60}x\\d{1,3}"', script)
         self.assertNotIn("print(done", script)
