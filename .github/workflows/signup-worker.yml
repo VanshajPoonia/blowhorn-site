@@ -90,7 +90,8 @@ jobs:
       - name: Verify the API answers
         run: |
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if curl -sS 'https://api.blowhorn.ai/api/unsubscribe?token=smoke-check' | grep -q 'not recognized'; then
+            # A here-string, not a pipe: under pipefail, grep -q exiting early can fail curl with SIGPIPE.
+            if grep -q 'not recognized' <<<"$(curl -sS 'https://api.blowhorn.ai/api/unsubscribe?token=smoke-check')"; then
               echo "API answers on api.blowhorn.ai."
               break
             fi

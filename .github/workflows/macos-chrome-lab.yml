@@ -97,7 +97,7 @@ jobs:
               "$BIN" "--user-data-dir=$tree" "$@" >"$LAB/$name.log" 2>&1 &
             fi
             pid=$!
-            result=timeout
+            result='timeout'
             start=$SECONDS
             said10=no; said60=no
             while [ $((SECONDS - start)) -lt "$WAIT" ]; do
