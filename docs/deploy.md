@@ -507,8 +507,10 @@ adds a module import, `github.com/blowhorn-ai/blowhorn`, with its own mounts:
   [[module.imports.mounts]]
     source = "marketing/capability-comparison/compare-assistants.csv"
     target = "assets/internal/compare-assistants.csv"
+  [[module.imports.mounts]]
     source = "marketing/capability-comparison/compare-personas.csv"
     target = "assets/internal/compare-personas.csv"
+  [[module.imports.mounts]]
     source = "marketing/capability-comparison/compare-segments.csv"
     target = "assets/internal/compare-segments.csv"
   [[module.imports.mounts]]
@@ -518,9 +520,37 @@ adds a module import, `github.com/blowhorn-ai/blowhorn`, with its own mounts:
     source = "marketing/assets.manifest.json"
     target = "static/internal/marketing-assets/assets.manifest.json"
   [[module.imports.mounts]]
-    source = "marketing/cast"
-    target = "static/internal/marketing-assets/cast"
-    files = ["**/*-640.webp"]
+    source = "marketing"
+    target = "static/internal/marketing-assets"
+    files = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.svg",
+             "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.webp", "**/*.svg"]
+  [[module.imports.mounts]]
+    source = "desktop/assets"
+    target = "static/internal/marketing-assets/desktop/assets"
+    files = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.svg",
+             "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.webp", "**/*.svg"]
+  [[module.imports.mounts]]
+    source = "desktop/src/renderer/assets"
+    target = "static/internal/marketing-assets/desktop/src/renderer/assets"
+    files = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.svg",
+             "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.webp", "**/*.svg"]
+  [[module.imports.mounts]]
+    source = "extension"
+    target = "static/internal/marketing-assets/extension"
+    files = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.svg",
+             "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.webp", "**/*.svg"]
+  [[module.imports.mounts]]
+    source = "internal/features/hugo/features"
+    target = "content/internal/features"
+  [[module.imports.mounts]]
+    source = "internal/features/features.yaml"
+    target = "assets/internal/features.yaml"
+  [[module.imports.mounts]]
+    source = "marketing/brand/hugo/messaging"
+    target = "content/internal/messaging"
+  [[module.imports.mounts]]
+    source = "marketing/brand/core-messaging.md"
+    target = "assets/internal/core-messaging.md"
   [[module.imports.mounts]]
     source = "internal/engineering/hugo/engineering"
     target = "content/internal/engineering"
@@ -778,12 +808,11 @@ own after a change to anything the internal build is made from:
 - **Product side (blowhorn-ai/blowhorn), polled.** Every 15 minutes the same
   workflow runs `make site-internal-poll`, which asks the GitHub API, with
   `DMG_SOURCE_TOKEN`, whether blowhorn `master` has a commit in the last 30
-  minutes under a mounted path (`marketing/strategy/**`,
-  `marketing/capability-comparison/**`, `marketing/brand/**` including the
-  asset catalog, `marketing/cast/**`, `marketing/store/**`, `marketing/press/**`,
-  `marketing/assets.manifest.json`, or
-  `internal/{engineering,design,specs,plans,research,features}/**`). If so it deploys
-  that `master` SHA. The run fails, rather than skipping, when
+  minutes under a path the internal build checks out: the `paths` list in
+  `.github/scripts/internal-poll.sh`, which
+  `.github/scripts/test_internal_catalog_mounts.py` keeps equal to the
+  workflow's sparse-checkout list. If so it deploys that `master` SHA. The
+  run fails, rather than skipping, when
   `DMG_SOURCE_TOKEN` is missing or cannot read the repository. Polling keeps
   the work on this public repository's free minutes; the private repository
   spends none. A change is redeployed on each poll for about 30 minutes, which
@@ -823,11 +852,11 @@ The workflow, in order (each step is a make target):
    and login methods, reads them back, and fails unless they are exactly the
    managed default-deny pair with the configured domains, emails and login
    methods. This runs before any private content reaches the runner.
-4. Checks out blowhorn-ai/blowhorn (sparse: `marketing/strategy`,
-   `marketing/capability-comparison`, `marketing/brand`, `marketing/cast`,
-   `marketing/store`, `marketing/press`, `marketing/assets.manifest.json`, `internal/engineering`,
-   `internal/design`, `internal/specs`, `internal/plans`,
-   `internal/research`, `internal/features`) with the read-only deploy key.
+4. Checks out blowhorn-ai/blowhorn with the read-only deploy key, sparsely:
+   only the paths in the step's `sparse-checkout` list.
+   `.github/scripts/test_internal_catalog_mounts.py` fails when a source
+   that `config/internal/hugo.toml` mounts from blowhorn is missing from
+   that list, or when the list and the poll's `paths` differ.
 5. `site-internal-build` with `BASE_URL=https://internal.blowhorn.ai/`, output
    suppressed.
 6. `site-internal-worker-deploy`: `wrangler deploy` with a filtered summary,
