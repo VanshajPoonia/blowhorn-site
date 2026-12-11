@@ -193,6 +193,15 @@ class SyncDocsTest(unittest.TestCase):
         self.assertIn("https://github.com/blowhorn-ai/blowhorn/releases", body)
         self.assertIn("private product repository", result.stderr)
 
+    def test_public_repositories_sharing_the_prefix_are_not_flagged(self):
+        result, _ = self.assert_synced(product({
+            "tutorials/quick.md": (
+                "---\ntitle: Quick\ndraft: true\n---\n\n"
+                "Open <https://github.com/blowhorn-ai/blowhorn-mcp>.\n"
+                "See [releases](https://github.com/blowhorn-ai/blowhorn-site/releases).\n"),
+        }))
+        self.assertNotIn("private product repository", result.stderr)
+
     def test_draft_pages_stay_draft(self):
         _, site = self.assert_synced(product({
             "tutorials/gated.md": "---\ntitle: G\ndraft: true\n---\n\n# G\n",

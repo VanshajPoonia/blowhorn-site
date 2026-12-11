@@ -74,9 +74,9 @@ SECTIONS = ("tutorials", "how-to", "reference", "explanation")
 ALWAYS_EXCLUDED = ("internal", "gtm")
 # File names that address a section rather than a page.
 INDEX_NAMES = ("_index.md", "index.md", "README.md")
-# Links to the private product repository must never ship: every reader
-# would get a 404.
-PRIVATE_REPO_MARK = "github.com/blowhorn-ai/blowhorn"
+# Links to the private product repository must never ship: readers get a 404.
+# The lookahead skips public repos that share the prefix, like blowhorn-site.
+PRIVATE_REPO = re.compile(r"github\.com/blowhorn-ai/blowhorn(?![-\w])", re.I)
 
 LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)]*)\)")
 AUTOLINK = re.compile(r"<([A-Za-z][A-Za-z0-9+.-]*:[^<>\s]*)>")
@@ -235,8 +235,7 @@ def classify_target(raw, src_dir, product_docs, excluded, published_urls, warnin
         # URLs never contain a raw space; the rest is a "title".
         title = " " + rest.strip()
         target = path
-    lowered = target.lower()
-    if PRIVATE_REPO_MARK in lowered:
+    if PRIVATE_REPO.search(target):
         warn(f"{src_label}: links the private product repository: {raw.strip()}", warnings)
     if (not target or target.startswith("#") or target.startswith("mailto:")
             or "://" in target or target.startswith("//") or SCHEME.match(target)):
@@ -353,7 +352,7 @@ def rewrite_links(body, src_dir, product_docs, excluded, published_urls, warning
     body = LINK.sub(replace, body)
 
     def flag_autolink(match):
-        if PRIVATE_REPO_MARK in match.group(1).lower():
+        if PRIVATE_REPO.search(match.group(1)):
             warn(f"{src_label}: links the private product repository: <{match.group(1)}>",
                  warnings)
         return match.group(0)
