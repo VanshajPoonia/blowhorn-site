@@ -10,6 +10,7 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 - Design source of truth: Blowhorn Figma project - https://www.figma.com/design/mM9B4Zv9ON3pIyh3IvB4Il/Blowhorn - check the design there before changing layout, copy, or brand. For this site, DESIGN.md still governs layout and copy changes.
 - UX audits: load the `ux-audit` skill (`.agents/skills/ux-audit/`) before reviewing or merging a change to `layouts/`, `assets/css/site.css` or a page's data file, and for any page or layout audit.
 - Brand review: load the `brand-identity-review` skill (`.agents/skills/brand-identity-review/`) once at final review for changes to brand pages, marketing copy, logos, mascots or visual tokens; skip unrelated changes.
+- Writing: use American English spelling everywhere, including site copy, documentation, code comments, commits, pull requests, and review notes. Do not use British English spelling.
 - Writing: never use an em dash. Use a hyphen instead, and replace any em dash found in this repo with a hyphen.
 
 ## Website, documentation, and feature updates
