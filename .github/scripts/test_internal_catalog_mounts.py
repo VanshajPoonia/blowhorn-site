@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """The internal-site deploy sparse-checkout and the auto-deploy poll path list stay in lockstep
-and include every blowhorn folder the catalog's image mounts need (#704)."""
+and include every blowhorn folder the internal build mounts, the catalog's image roots among
+them (#704)."""
 
 import re
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -53,6 +55,13 @@ def poll_paths(text: str) -> list[str]:
     ]
 
 
+def blowhorn_mount_sources(text: str) -> list[str]:
+    for module in tomllib.loads(text)["module"]["imports"]:
+        if module["path"] == "github.com/blowhorn-ai/blowhorn":
+            return [mount["source"] for mount in module["mounts"]]
+    raise AssertionError("config/internal/hugo.toml does not import github.com/blowhorn-ai/blowhorn")
+
+
 class TestInternalCatalogMounts(unittest.TestCase):
     def test_the_sparse_checkout_and_the_poll_list_are_the_same(self):
         wf = workflow_paths(WORKFLOW.read_text(encoding="utf-8"))
@@ -69,6 +78,21 @@ class TestInternalCatalogMounts(unittest.TestCase):
         wf = set(workflow_paths(WORKFLOW.read_text(encoding="utf-8")))
         missing = REQUIRED - wf
         self.assertFalse(missing, f"internal-site.yml sparse-checkout is missing catalog/image roots: {sorted(missing)}")
+
+    def test_the_sparse_checkout_holds_every_blowhorn_mount(self):
+        """A mount the sparse checkout leaves out builds from a full local clone but
+        finds no files in the deploy, as the per-run browser quality records would
+        have (internal/quality/browser-results)."""
+        wf = workflow_paths(WORKFLOW.read_text(encoding="utf-8"))
+        sources = blowhorn_mount_sources(HUGO.read_text(encoding="utf-8"))
+        # A mount of a parent folder counts when the checkout lists some of its
+        # subfolders: the whole-marketing image mount reads only the listed ones.
+        missing = [
+            source
+            for source in sources
+            if not any(source == p or source.startswith(p + "/") or p.startswith(source + "/") for p in wf)
+        ]
+        self.assertFalse(missing, f"internal-site.yml sparse-checkout leaves out mounted blowhorn paths: {missing}")
 
     def test_hugo_still_mounts_the_catalog_image_roots(self):
         text = HUGO.read_text(encoding="utf-8")
