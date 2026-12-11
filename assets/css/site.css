@@ -1802,6 +1802,20 @@ a.status-link:hover { color: var(--teal-bright); text-decoration: none; }
    wrap at its spaces. */
 .table-scroll :is(th, td) code { overflow-wrap: normal; }
 .docs-page .table-scroll :is(th, td) code { white-space: nowrap; }
+/* The one exception: the internal Browser quality page's Every run table
+   (layouts/_shortcodes/internal-browser-quality.html, "runs") fits its
+   column at 1440px instead of scrolling, so a failing test name of up to
+   about 85 characters may break, only after an underscore (a <wbr> the
+   shortcode adds). Each test is its own block, a small gap apart, in place
+   of the <br> between them. The shortcode owns the column order, so the
+   widths go by position: Versions takes no description floor, and the
+   Suite column (the second) keeps the 12rem one, so most suite names stay
+   whole, and the failing tests get the rest. */
+.docs-page .table-scroll table.browser-runs td code { display: block; width: fit-content; white-space: normal; }
+.docs-page .table-scroll table.browser-runs td code + br { display: none; }
+.docs-page .table-scroll table.browser-runs td code + br + code { margin-top: var(--space-1); }
+.docs-page .table-scroll table.browser-runs:not(.coverage) td.table-desc { min-width: 0; }
+.docs-page .table-scroll table.browser-runs:not(.coverage) td:nth-child(2) { min-width: 12rem; }
 /* Scroll affordance: while a table has more to either side, that edge fades
    out (a mask, so it works over any ground, the dark glow included). Driven
    by the wrapper's own scroll position; a table that fits has no fade.

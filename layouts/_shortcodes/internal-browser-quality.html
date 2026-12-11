@@ -8,12 +8,19 @@
     by-chrome  one row per Chrome version, newest version first
     runs       every run, newest first
 
-  The cells keep the page's established format: the same columns, order,
-  grouping and "-" for an empty value. They are built as Markdown and
-  rendered through the page, so the site's table hook
-  (layouts/_markup/render-table.html) shapes them like every other table.
-  Plain cells escape every ASCII punctuation mark, so a value renders as its
-  own text and never as Markdown.
+  The by-chrome table keeps the page's established format. The runs table
+  fits the docs column at 1440px without scrolling sideways: it has eight
+  columns, the three versions sharing one, and each list in a cell (the date
+  and its time, suites, versions, failing tests) puts one item on a line. A
+  suite or failing test name may break after an underscore, at a <wbr> added
+  here, and only where its column is narrower than the name; the table
+  carries the browser-runs class, whose rule in assets/css/site.css lets its
+  code wrap there (DESIGN.md "Tables and wide content"). An empty value is
+  "-" in both tables. The cells are built as Markdown and rendered through
+  the page, so the site's table hook (layouts/_markup/render-table.html)
+  shapes them like every other table. Plain cells escape every ASCII
+  punctuation mark, so a value renders as its own text and never as
+  Markdown; the only HTML is the <br>, <wbr>, &nbsp; and <code> added here.
 
   The build fails on any other argument, on a record of another schema, and
   when no record is mounted: the history only grows, so an empty match means
@@ -33,6 +40,10 @@
 {{- end -}}
 {{- define "_partials/inline/internal-browser-quality-cell.html" -}}
   {{- return cond (eq . "") "-" (replaceRE "([!-/:-@\\[-`{-~])" "\\$1" .) -}}
+{{- end -}}
+{{- define "_partials/inline/internal-browser-quality-name.html" -}}
+  {{- /* A cell-escaped name that may break after each underscore. */ -}}
+  {{- return replace (partial "inline/internal-browser-quality-cell.html" .) "\\_" "\\_<wbr>" -}}
 {{- end -}}
 {{- $which := .Get 0 | default "" -}}
 {{- if not (in (slice "by-chrome" "runs") $which) -}}
@@ -57,14 +68,14 @@
     {{- with .error }}{{ $failed = add $failed (int .) }}{{ end -}}
     {{- with .skipped }}{{ $skipped = int . }}{{ end -}}
   {{- end -}}
-  {{- $commit := "" -}}
+  {{- $sha := "" -}}{{- $dirty := false -}}
   {{- with $r.commit -}}
-    {{- with .sha }}{{ $commit = substr (string .) 0 8 }}{{ end -}}
-    {{- if .dirty }}{{ $commit = cond (eq $commit "") "uncommitted" (printf "%s (uncommitted changes)" $commit) }}{{ end -}}
+    {{- with .sha }}{{ $sha = substr (string .) 0 8 }}{{ end -}}
+    {{- $dirty = .dirty | default false -}}
   {{- end -}}
   {{- $failing := slice -}}
   {{- range $r.failed -}}
-    {{- $failing = $failing | append (printf "`%s`" (index (last 1 (split (string .) "::")) 0)) -}}
+    {{- $failing = $failing | append (index (last 1 (split (string .) "::")) 0) -}}
   {{- end -}}
   {{- $at := "" }}{{ with $r.at }}{{ $at = string . }}{{ end -}}
   {{- $runs = $runs | append (dict
@@ -75,15 +86,17 @@
     "extension" (string ($r.extension_version | default ""))
     "chrome" $chrome
     "group" ($chrome | default "unknown")
-    "commit" $commit
+    "sha" $sha
+    "dirty" $dirty
     "passed" $passed
     "failed" $failed
     "skipped" $skipped
-    "failing" (replace (delimit $failing ", ") "|" "\\|")
+    "failing" $failing
   ) -}}
 {{- end -}}
 {{- $runs = sort $runs "order" "desc" -}}
 {{- $cell := "inline/internal-browser-quality-cell.html" -}}
+{{- $name := "inline/internal-browser-quality-name.html" -}}
 {{- $key := "inline/internal-browser-quality-version-key.html" -}}
 {{- $md := slice -}}
 {{- if eq $which "by-chrome" -}}
@@ -111,11 +124,22 @@
       (partial $cell (delimit $extensionList ", ")) (partial $cell (index $group 0).at)) -}}
   {{- end -}}
 {{- else -}}
-  {{- $md = $md | append "| Date (UTC) | Suite | Blowhorn | Extension | Chrome | Commit | Passed | Failed | Skipped | Failing tests |" "| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |" -}}
+  {{- $md = $md | append "| Date (UTC) | Suite | Versions | Commit | Passed | Failed | Skipped | Failing tests |" "| --- | --- | --- | --- | ---: | ---: | ---: | --- |" -}}
   {{- range $runs -}}
-    {{- $md = $md | append (printf "| %s | %s | %s | %s | %s | %s | %d | %d | %d | %s |"
-      (partial $cell .at) (partial $cell .suite) (partial $cell .blowhorn) (partial $cell .extension)
-      (partial $cell .chrome) (partial $cell .commit) .passed .failed .skipped (.failing | default "-")) -}}
+    {{- $date := partial $cell .at -}}
+    {{- with split .at "T" }}{{ if eq (len .) 2 }}{{ $date = printf "%s<br>%s" (partial $cell (index . 0)) (partial $cell (index . 1)) }}{{ end }}{{ end -}}
+    {{- $suites := slice -}}
+    {{- range split .suite "+" }}{{ $suites = $suites | append (partial $name .) }}{{ end -}}
+    {{- $versions := printf "Blowhorn&nbsp;%s<br>Extension&nbsp;%s<br>Chrome&nbsp;%s"
+      (partial $cell .blowhorn) (partial $cell .extension) (partial $cell .chrome) -}}
+    {{- $commit := partial $cell .sha -}}
+    {{- if .dirty }}{{ $commit = cond (eq .sha "") "uncommitted" (printf "%s<br>\\(uncommitted changes\\)" $commit) }}{{ end -}}
+    {{- $tests := slice -}}
+    {{- range .failing }}{{ $tests = $tests | append (printf "<code>%s</code>" (partial $name .)) }}{{ end -}}
+    {{- $md = $md | append (printf "| %s | %s | %s | %s | %d | %d | %d | %s |"
+      $date (delimit $suites "<br>") $versions $commit .passed .failed .skipped
+      (delimit $tests "<br>" | default "-")) -}}
   {{- end -}}
+  {{- $md = $md | append "{.browser-runs}" -}}
 {{- end -}}
 {{- delimit $md "\n" | $.Page.RenderString (dict "display" "block") -}}
