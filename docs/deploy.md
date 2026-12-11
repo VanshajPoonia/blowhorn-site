@@ -483,113 +483,34 @@ these with `BLOWHORN_SITE_DIR` (default `../blowhorn-site`).
 `hugo.toml` declares Hugo's default project mounts explicitly
 (`content/en`, `data`, `layouts`, `i18n`, `archetypes`, `assets`, `static`),
 since declaring any mount drops the defaults. `config/internal/hugo.toml`
-adds a module import, `github.com/blowhorn-ai/blowhorn`, with its own mounts:
+adds a module import, `github.com/blowhorn-ai/blowhorn`, with its own mounts.
+That file gives each mount with the reason for it, and
+`hugo config mounts -e internal` prints them resolved. They are:
 
-```toml
-[[module.imports]]
-  path = "github.com/blowhorn-ai/blowhorn"
-  ignoreConfig = true
-  [[module.imports.mounts]]
-    source = "marketing/strategy/hugo/strategy"
-    target = "content/internal/strategy"
-  [[module.imports.mounts]]
-    source = "marketing/strategy/hugo/finance"
-    target = "content/internal/finance"
-  [[module.imports.mounts]]
-    source = "marketing/strategy/finance/blowhorn-breakeven-model.xlsx"
-    target = "content/internal/finance/blowhorn-breakeven-model.xlsx"
-  [[module.imports.mounts]]
-    source = "marketing/strategy/finance/blowhorn-breakeven.html"
-    target = "assets/internal/finance/blowhorn-breakeven.html"
-  [[module.imports.mounts]]
-    source = "marketing/strategy/finance/build"
-    target = "assets/internal/finance/build"
-  [[module.imports.mounts]]
-    source = "marketing/capability-comparison/compare-assistants.csv"
-    target = "assets/internal/compare-assistants.csv"
-  [[module.imports.mounts]]
-    source = "marketing/capability-comparison/compare-personas.csv"
-    target = "assets/internal/compare-personas.csv"
-  [[module.imports.mounts]]
-    source = "marketing/capability-comparison/compare-segments.csv"
-    target = "assets/internal/compare-segments.csv"
-  [[module.imports.mounts]]
-    source = "marketing/brand/hugo/assets"
-    target = "content/internal/assets"
-  [[module.imports.mounts]]
-    source = "marketing/assets.manifest.json"
-    target = "static/internal/marketing-assets/assets.manifest.json"
-  [[module.imports.mounts]]
-    source = "marketing"
-    target = "static/internal/marketing-assets"
-    files = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.svg",
-             "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.webp", "**/*.svg"]
-  [[module.imports.mounts]]
-    source = "desktop/assets"
-    target = "static/internal/marketing-assets/desktop/assets"
-    files = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.svg",
-             "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.webp", "**/*.svg"]
-  [[module.imports.mounts]]
-    source = "desktop/src/renderer/assets"
-    target = "static/internal/marketing-assets/desktop/src/renderer/assets"
-    files = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.svg",
-             "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.webp", "**/*.svg"]
-  [[module.imports.mounts]]
-    source = "extension"
-    target = "static/internal/marketing-assets/extension"
-    files = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.svg",
-             "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.webp", "**/*.svg"]
-  [[module.imports.mounts]]
-    source = "internal/features/hugo/features"
-    target = "content/internal/features"
-  [[module.imports.mounts]]
-    source = "internal/features/features.yaml"
-    target = "assets/internal/features.yaml"
-  [[module.imports.mounts]]
-    source = "marketing/brand/hugo/messaging"
-    target = "content/internal/messaging"
-  [[module.imports.mounts]]
-    source = "marketing/brand/core-messaging.md"
-    target = "assets/internal/core-messaging.md"
-  [[module.imports.mounts]]
-    source = "internal/engineering/hugo/engineering"
-    target = "content/internal/engineering"
-  [[module.imports.mounts]]
-    source = "internal/quality/hugo/browser-quality"
-    target = "content/internal/engineering/build-release/browser-quality"
-  [[module.imports.mounts]]
-    source = "internal/quality/browser-results"
-    target = "assets/internal/browser-results"
-    files = ["*.json", "**/*.json"]
-  [[module.imports.mounts]]
-    source = "internal/design/hugo/design"
-    target = "content/internal/design"
-  [[module.imports.mounts]]
-    source = "internal/design"
-    target = "content/internal/design"
-    excludeFiles = ["hugo/**", "README.md"]
-  [[module.imports.mounts]]
-    source = "internal/specs/hugo/specs"
-    target = "content/internal/specs"
-  [[module.imports.mounts]]
-    source = "internal/specs"
-    target = "content/internal/specs"
-    excludeFiles = ["hugo/**", "README.md"]
-  [[module.imports.mounts]]
-    source = "internal/plans/hugo/plans"
-    target = "content/internal/plans"
-  [[module.imports.mounts]]
-    source = "internal/plans"
-    target = "content/internal/plans"
-    excludeFiles = ["hugo/**", "README.md"]
-  [[module.imports.mounts]]
-    source = "internal/research/hugo/research"
-    target = "content/internal/research"
-  [[module.imports.mounts]]
-    source = "internal/research"
-    target = "content/internal/research"
-    excludeFiles = ["hugo/**", "README.md"]
-```
+- the internal sections' content, from blowhorn's `hugo/` folders: strategy,
+  finance, the asset catalog, messaging, features, engineering and the Browser
+  quality page;
+- files the pages read, mounted into `assets/`: the comparison CSVs, the
+  break-even report and its build output, `features.yaml`,
+  `core-messaging.md` and the Browser quality page's per-run records (the
+  `.json` files under `internal/quality/browser-results`); the break-even
+  model's XLSX mounts beside the finance page as a download;
+- the catalog's images: every image under blowhorn's publish roots
+  (`marketing/`, `desktop/assets/`, `desktop/src/renderer/assets/` and
+  `extension/`, the list in blowhorn's `marketing/assets.publish-roots.txt`),
+  served at `/internal/marketing-assets/` with `marketing/` dropped from the
+  path, beside the asset index `marketing/assets.manifest.json`;
+- the document folders `internal/design`, `internal/specs`, `internal/plans`
+  and `internal/research`, below.
+
+The deploy checks blowhorn out sparse (`internal-site.yml`), so its list must
+cover every mount source. It takes `marketing` whole: the catalog links images
+from any folder under it, and a list of its subfolders left each newly
+cataloged folder out of the deploy, which then failed
+`site-internal-catalog-check`. `test_internal_catalog_mounts.py` fails when a
+mount source is missing from the sparse checkout, when `internal-poll.sh`'s
+copy of the list differs, or when a publish root is no longer mounted at its
+catalog URL.
 
 Four sections render the blowhorn repository's own document folders as
 they are: `internal/design`, `internal/specs`, `internal/plans` and
@@ -598,7 +519,7 @@ designs, specs and research that live only in the repository are on the
 internal site without moving or copying a file. Each area's `hugo/<area>/`
 folder carries only the section scaffold (`_index.md`: title, weight,
 description); the raw mount excludes that folder and the area's root
-`README.md`, which is the folder's GitHub index, not a site page. The
+`README.md`, which is the folder's GitHub index, not a site page.
 Each document carries only `title` (its own first heading) and
 `layout: internal` as front matter, added in place in the repository;
 nothing else about the documents changes. Relative links between
