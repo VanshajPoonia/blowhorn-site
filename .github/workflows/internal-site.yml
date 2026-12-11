@@ -103,6 +103,12 @@ jobs:
       - name: Create or update the Cloudflare Access application
         run: make site-internal-access
 
+      # The sparse checkout covers every blowhorn source config/internal/hugo.toml
+      # mounts (test_internal_catalog_mounts.py fails otherwise), and
+      # internal-poll.sh repeats it. marketing is checked out whole because the
+      # catalog's image mount reads every folder under it, the publish root
+      # blowhorn's marketing/assets.publish-roots.txt declares; a list of its
+      # subfolders missed each newly cataloged one (issue #704).
       - name: Check out blowhorn-ai/blowhorn (read-only deploy key)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -112,16 +118,7 @@ jobs:
           persist-credentials: false
           path: .internal-src/blowhorn
           sparse-checkout: |
-            marketing/strategy
-            marketing/capability-comparison
-            marketing/brand
-            marketing/cast
-            marketing/store
-            marketing/press
-            marketing/scenes
-            marketing/video
-            marketing/archive
-            marketing/assets.manifest.json
+            marketing
             desktop/assets
             desktop/src/renderer/assets
             extension
