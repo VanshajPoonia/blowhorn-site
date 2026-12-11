@@ -53,6 +53,7 @@ make serve             # serve once, without live reload
 make build             # local build with draft, future and expired content
 make site-build        # public production build into public/, what CI deploys
 make site-internal-build # internal build into public-internal/ (needs ../blowhorn)
+make site-internal-search-check # verify Pagefind output after the internal build
 make check             # every check, against a fresh production build
 make ci                # what site.yml and workflow-checks.yml run, starting with npm ci
 ```
@@ -106,6 +107,7 @@ Every CI step that runs repository logic is a make target, and the workflow call
 | `docs-sync-start-checks` | start `site.yml` on the `docs-sync` branch after a sync ([docs/deploy.md](docs/deploy.md#product-docs-sync)) | `sync-docs.yml` |
 | `docs-sync-merge` | merge the sync pull request once its site checks pass, then start the `master` site run that deploys ([docs/deploy.md](docs/deploy.md#product-docs-sync)) | `sync-docs.yml` |
 | `site-internal-poll` | decide whether to redeploy internal.blowhorn.ai: always on push or manual run; on schedule, only when blowhorn `master` changed a path the internal build mounts in the last 2 hours ([docs/deploy.md](docs/deploy.md#shipping-an-update)) | `internal-site-auto.yml` |
+| `site-internal-search-check` | fail unless the internal build includes the Pagefind UI and generated search index | `internal-site.yml` |
 | `product-ci SUITE=desktop\|rust` | run the private product repo's CI on a checkout of it, printing only step results, pass/fail counts and failing test ids (output stays in a private log; public logs never show product code). When a suite fails, its full log is encrypted with `age` to the recipient in `run.py` and the workflow uploads only that ciphertext, kept 3 days ([docs/distribution.md](docs/distribution.md#reading-a-failed-product-ci-log)) | `product-ci.yml` |
 | `product-ci-log RUN=... SUITE=...` | download a failed suite's encrypted log artifact and decrypt it with the private key (`KEY=`, default `~/.config/blowhorn/ci-log.agekey`) into a new temporary directory outside the repo, printing the file's path and never its contents ([docs/distribution.md](docs/distribution.md#reading-a-failed-product-ci-log)) | manual |
 | `build-dmg-encrypt-log JOB=signed\|adhoc` | when a Build DMG Mac job fails, join its private logs under `RUNNER_TEMP/build-dmg/`, remove every line holding a staged signing or diagnostics secret, and encrypt the rest with `age` into `RUNNER_TEMP/build-dmg-encrypted/` (ciphertext only; the job uploads it, kept 3 days) ([docs/distribution.md](docs/distribution.md#reading-a-failed-build-dmg-log)) | `build-dmg-mac` action |

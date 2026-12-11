@@ -77,6 +77,9 @@ include .github/build/Makefile.show-help.mk
 #                      BLOWHORN_DIR, default ../blowhorn) into public-internal/.
 #                      BASE_URL=... sets the base URL (the deploy passes
 #                      https://internal.blowhorn.ai/).
+#   site-internal-search-check
+#                      Verify the internal build includes Pagefind's UI and
+#                      generated search index.
 #   site, site-internal
 #                      Live-reload servers for the two builds.
 #   site-internal-deploy
@@ -243,13 +246,23 @@ site-internal-build: check-go check-deps check-blowhorn
 	if [ -n "$(BASE_URL)" ]; then \
 		base_url="$(BASE_URL)"; \
 		base_url="$${base_url%/}/"; \
-		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal -- --baseURL "$$base_url"; \
+		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal -- --baseURL "$$base_url" && \
+		npm run index:search:internal; \
 	else \
-		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal; \
+		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal && \
+		npm run index:search:internal; \
 	fi
 
 
-.PHONY: site-internal-catalog-check
+.PHONY: site-internal-search-check site-internal-catalog-check
+## Fail unless the internal build contains Pagefind's UI and generated search index.
+site-internal-search-check:
+	@test -s public-internal/pagefind/pagefind-ui.js \
+		&& test -s public-internal/pagefind/pagefind-ui.css \
+		&& test -s public-internal/pagefind/pagefind-entry.json \
+		&& find public-internal/pagefind -type f -name '*.pf_index' -print -quit | grep -q . \
+		|| { echo "Internal Pagefind output is missing; rerun make site-internal-build."; exit 1; }
+
 ## Fail if the built internal catalog references a marketing-assets file missing from public-internal/: make site-internal-catalog-check (after site-internal-build).
 site-internal-catalog-check:
 	$(PYTHON) .github/scripts/check-internal-catalog.py

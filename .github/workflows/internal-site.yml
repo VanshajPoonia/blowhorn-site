@@ -159,6 +159,7 @@ jobs:
           test -f public-internal/internal/engineering/index.html || { echo "::error::The internal build produced no engineering index."; exit 1; }
           pages="$(find public-internal -name '*.html' | wc -l | tr -d ' ')"
           echo "Built $pages HTML pages."
+          make site-internal-search-check
           make site-internal-catalog-check
           if ! make check-docs-headings HEADINGS_DIR=public-internal >/dev/null 2>&1; then
             echo "::error::The docs heading check failed. Its output is suppressed because this repository is public; reproduce it locally with make site-internal-build && make check-docs-headings HEADINGS_DIR=public-internal."
