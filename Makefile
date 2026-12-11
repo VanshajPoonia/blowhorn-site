@@ -297,7 +297,7 @@ site-internal-deploy:
 		gh run watch "$$run_id" -R $(INTERNAL_SITE_REPO) --exit-status; \
 	fi
 
-## Decide whether internal-site-auto.yml deploys: always on push or dispatch; on schedule, only when blowhorn master changed a mounted path in the last 2 hours (needs DMG_SOURCE_TOKEN).
+## Decide whether internal-site-auto.yml deploys: always on push or dispatch; on schedule, only when blowhorn master changed a mounted path in the last 30 minutes (needs DMG_SOURCE_TOKEN).
 site-internal-poll:
 	.github/scripts/internal-poll.sh
 
