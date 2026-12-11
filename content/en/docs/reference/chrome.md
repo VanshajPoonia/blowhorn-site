@@ -736,8 +736,19 @@ real input. That is what lets X posting, threads, replies and X credential
 sign-in run under the extension in background mode: X's editor and sign-in
 form read their own input handling, which a written field value never
 reaches. In classic mode typing writes the field's value or text with no
-input event, and those X flows refuse by name there. Clearing a field
-before typing stays a page-side clear in both modes.
+input event, and those X flows refuse by name there.
+
+Background typing also reaches editors that keep their text in paragraphs or
+formatted spans, and text of several lines. Classic typing refuses such an
+editor, because writing its text would remove those elements.
+
+Clearing a field follows the input row as well. In background mode it is a
+select-all and a Backspace through the debugger, so an editor that keeps its
+own copy of the text empties that copy too. A field that is already empty gets
+no key. A field that holds text but does not take focus is refused
+(`not_focused`) before any key is sent, and one that still holds text
+afterwards fails `not_cleared`. In classic mode, and with an extension too old
+for this, the field's value or text is removed by the extension's page script.
 
 A single key press (Enter to send a comment, Escape to close a dialog, a
 select-all before replacing a post's text) follows the input row too. In
@@ -822,7 +833,11 @@ lock, the same lock `blowhorn chrome extension-status` writes.
 
 Whether the extension is installed, which version answers, and whether
 it says connected. A version older than the run needs is the
-`extension_outdated` refusal above.
+`extension_outdated` refusal above. On Windows, when the bridge socket is
+missing and the command confirms the extension is absent from the checked
+Chrome profiles, it may point you to the Chrome Web Store. Add Blowhorn in
+the Google Chrome profile you use. Reloading Chrome does not add the extension.
+The command checks per-user install routes, not every machine-wide policy.
 
 It also reads each Chrome profile's `Secure Preferences`, then
 `Preferences`, under the Chrome data directory for the extension's entry,
@@ -1016,6 +1031,10 @@ blowhorn chrome discover --json
 
 The survey behind setup's Confirm troops step: for every Chrome profile,
 who it is and which platform accounts it holds, with nothing applied.
+On Windows, if Google Chrome is installed but has never opened at its default
+data location, `blowhorn chrome discover --local` returns an empty profile list.
+Open Google Chrome once, then run discovery again.
+
 It reads only this allowlist, and nothing else in Chrome's directory:
 
 - `Local State` and each profile's `Preferences`: the profile's
