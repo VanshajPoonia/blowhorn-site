@@ -5,7 +5,7 @@ The brand-wide design language (principles, color, type, liquid glass, platform 
 ## Brand colors and text
 
 - Use the [Blowhorn brand tokens](static/assets/brand/tokens.json) for site components, including imported controls. Map third-party styles to these tokens rather than keeping their default palettes.
-- Use green text, including teal and mint, only for links or buttons. Use the theme's neutral text tokens for headings, body text, captions, labels and other non-interactive text. This rule also applies to syntax-highlighted text, not fills, borders or illustrations.
+- Reserve the primary action text color (Caribbean green or Keppel green) for links and buttons. That color tells readers they can act. For non-interactive text, use an approved text token such as `--ink` or `--ink-muted` so a heading, label, or caption doesn't look clickable. This is a text rule, not a restriction on fills, borders, or illustrations.
 
 ## Whitespace and rhythm
 
@@ -78,13 +78,13 @@ Paper and Dispatch keep one palette in both themes, so they also set `--ink`, `-
 | Class | Name | Use for | Fill | Edge | Text (light / dark) | Contrast |
 |---|---|---|---|---|---|---|
 | `card-paper` | Field order | Major's voice, testimonials, the one featured item in a section | cream in both themes | 1.5px near-black, no shadow | near-black ink, charcoal muted | ink 15.2:1, muted 8.6:1 in both themes |
-| `card-dispatch` | Dispatch | developer notes, API and JSON facts, commands | near-black in both themes | 1px dashed teal-shade (#008F80) | target: neutral cream ink and mono `>` label | cream ink on near-black 15.2:1 |
+| `card-dispatch` | Dispatch | developer notes, API and JSON facts, commands | near-black in both themes | 1px dashed teal-shade (#008F80) | cream ink; secondary text and mono `>` label use approved non-action text tokens (target) | cream ink 15.2:1 |
 | `card-stamp` | Stamp | facts, stats, guarantees, proof points, compliance | none (the page shows through) | 2px ink (1px border plus a 1px inset ring, so the box matches the other variants); label boxed in mono caps | ink, ink-muted | 16.3:1 and 5.6 / 7.2:1 for muted; edge 16.3:1 |
 | `card-field` | Field | feature and explanation grids, the common case | surface-tint | none; the hover edge is line-strong | ink, ink-muted | 14.2 / 12.4:1 ink; 4.9 / 5.5:1 muted |
 | `card-plain` | Plain | secondary lists, link lists, low emphasis | none | 1px line-strong on all sides | ink, ink-muted | 16.3 / 16.3:1 ink; 5.6 / 7.2:1 muted; edge 3.7 / 4.4:1 |
 | `card-glass` | Glass | one floating surface over content: a menu, the header, a hero. Also the `.glass` panel class. Never on a grid | liquid glass (sheen, blur, rim) | rim highlight, no solid edge | ink, ink-muted | 16.0 / 15.0:1 ink; 5.5 / 6.6:1 muted |
 
-The Dispatch text column is the target rule. The existing Dispatch styles still use mint and teal text; align them separately from this documentation change.
+The Dispatch text column is the target. Existing styles use muted mint and a teal label in some views. This records current practice, not approval to use illustration tokens for text. Align those styles separately with the approved text tokens.
 
 Ratios are WCAG 2.1 for the pair named, computed for light and dark. Two edges are deliberate:
 
@@ -147,7 +147,7 @@ Say less, more clearly. Turn the verbosity dial down a notch from your first dra
 - [ ] Docs pages: the article title is on the first screen at 320 to 1440px; the Docs menu and On this page disclosures work by keyboard
 - [ ] No colored stripe on one edge of a card, callout, quote, table row or panel, and no hard offset shadow; no two cards in a row, and no card and the one above it, share a card variant, at any width the grid shows
 - [ ] Checked at 1280, 390 and 320 px, light and dark
-- [ ] Component colors come from brand tokens; green text appears only on links or buttons
+- [ ] Component colors come from brand tokens; primary action text colors appear only on links or buttons
 - [ ] One teal primary per view; install links come from `download-button.html` and say "Download"
 - [ ] Intros <= 2 sentences, card bodies <= ~30 words, one idea per sentence
 - [ ] No em dashes; no trailing periods on section titles
@@ -157,7 +157,7 @@ Say less, more clearly. Turn the verbosity dial down a notch from your first dra
 Rule (Lee, 12 Oct 2026): **anywhere the site shows a command a reader might run, it can be copied in one click.** Source: `layouts/_partials/code-card.html`, `layouts/_markup/render-codeblock.html`, `assets/js/code-card.js` and the "Terminal code card" section of `assets/css/site.css`.
 
 1. **Every code block is a terminal code card:** title bar with three dots, a file or `terminal` label, a language pill and a Copy button, in a window that is light in light mode and near-black in dark mode (a window, not a card variant; see Cards). Docs fences get it through the render hook; layouts call the partial.
-2. **Declare the language.** Each card names the language of its actual content (`bash`, `markdown`, `json`, `toml`, `yaml`...) so Chroma can highlight it with brand tokens. For syntax text, use non-green foreground colors that remain legible against the code background. The existing Chroma palette still has green and teal foregrounds; align it separately from this documentation change. Markdown front matter is highlighted as YAML.
+2. **Declare the language.** Each card names the language of its actual content (`bash`, `markdown`, `json`, `toml`, `yaml`...) so Chroma can highlight it with brand tokens. For syntax text, use legible brand foregrounds other than the primary action colors. Audit existing Chroma foregrounds separately for those exact colors. Markdown front matter is highlighted as YAML.
 3. **Prompts and output are never copied.** Shell cards draw a `$` before each command line (not before comments, blank lines or continuation lines) as an unselectable element that copy drops. Untyped or `text` fences are sample output: labeled `output`, muted, no copy button.
 4. **Inline commands in prose** (`blowhorn ...` in backticks) get a small copy button after them. A layout marks any other inline command with `data-copy` (`<code data-copy>npx blowhorn-axi</code>`), since the script cannot tell it from a name. Commands with placeholders such as `<url>` are not copyable; show them in a card with the placeholder explained instead.
 5. **Accessible:** the copy button is a real button with an `aria-label`, reachable by keyboard, and "Copied" is announced through an `aria-live` region. Code scrolls horizontally rather than wrapping; it must work at 320px.
