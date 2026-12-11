@@ -42,7 +42,8 @@
      check_bookmarklet.py keeps the code equal to the docs page. Its how-to
      video (data/bookmarklet.json video) plays in the shared player dialog
      through assets/js/resources.js.
-  4. What you need: the exact requirement sentence and System requirements.
+  4. What you need: desktop and browser requirements, including the Windows
+     preview minimum and install guide when the installer is listed.
 
   Every card states its own minimum (.download-req), matching the
   requirements block. check_download_page.py checks the built page's
@@ -64,6 +65,7 @@
     {{- $appIcon := "assets/brand/logo/blowhorn-app-icon.svg" | relURL }}
     {{- $windowsLogo := "assets/platforms/windows.svg" | relURL }}
     {{- $windowsGuide := "docs/how-to/set-up/install-on-windows-preview/" | relURL }}
+    {{- $windowsMinimum := "64-bit Windows 10 or 11" }}
     {{- $extension := "https://chromewebstore.google.com/detail/fcflpiagmpcfifgknledeknedfopnapf" }}
     {{- $axiDocs := "docs/reference/cli/blowhorn-axi/" | relURL }}
     <main id="main" class="page download-page">
@@ -97,7 +99,7 @@
                   <h3 class="h3">Blowhorn for Windows <span class="download-badge">Preview</span></h3>
                   <ul class="download-facts caption"><li>Version {{ $version }}</li><li>{{ partial "download-size.html" .size }}</li><li>64-bit</li></ul>
                   <p class="actions">{{ partial "download-button.html" (dict "kind" "secondary" "href" (printf "%s/releases/download/v%s/%s" $repo $version $exeName) "icon" true) }}</p>
-                  <p class="download-req caption">Requires 64-bit Windows 10 or 11&nbsp;&nbsp;·&nbsp; <a href="{{ $windowsGuide }}">Install guide</a></p>
+                  <p class="download-req caption">Requires {{ $windowsMinimum }}&nbsp;&nbsp;·&nbsp; <a href="{{ $windowsGuide }}">Install guide</a></p>
                 </div>
               </div>
               {{- end }}
@@ -165,7 +167,7 @@
               <p>An early build to try. It is signed with our own preview certificate, so Windows SmartScreen asks you to confirm once.</p>
               <div class="download-file">
                 <div class="download-file-name">
-                  <p class="download-req">Requires 64-bit Windows 10 or 11</p>
+                  <p class="download-req">Requires {{ $windowsMinimum }}</p>
                   <ul class="download-facts caption"><li>{{ $exeName }}</li><li>{{ partial "download-size.html" .size }}</li></ul>
                 </div>
                 {{ partial "download-button.html" (dict "kind" "secondary" "href" $exe) }}
@@ -316,15 +318,25 @@
         <aside class="download-requirements" aria-labelledby="requirements-title">
           <div>
             <p class="label">What you need</p>
-            <h2 id="requirements-title" class="h3">A Mac, Google Chrome, and your social profiles</h2>
-            <p class="caption muted download-requirements-note">Requires macOS 13 or newer and Google Chrome 142 or newer. <a href="{{ "docs/reference/requirements/" | relURL }}">System requirements</a></p>
+            <h2 id="requirements-title" class="h3">{{ if $windows }}A Mac or Windows{{ else }}A Mac{{ end }}, Google Chrome, and your social profiles</h2>
+            <p class="caption muted download-requirements-note">Requires macOS 13 or newer and Google Chrome 142 or newer for the Mac app. <a href="{{ "docs/reference/requirements/" | relURL }}">Mac system requirements</a></p>
           </div>
           <ul class="download-requirements-list">
-            <li><strong>macOS</strong><span>13 or newer</span></li>
+            <li>
+              <strong>macOS</strong>
+              <span>13 or newer</span>
+              <a class="caption" href="{{ "docs/how-to/set-up/install-the-app/#download" | relURL }}">Verify the macOS download</a>
+            </li>
+            {{- if $windows }}
+            <li>
+              <strong>Windows (Preview)</strong>
+              <span>{{ $windowsMinimum }}</span>
+              <a class="caption" href="{{ $windowsGuide }}">Windows Preview install guide</a>
+            </li>
+            {{- end }}
             <li><strong>Google Chrome</strong><span>142 or newer</span></li>
             <li><strong>Profiles</strong><span>As many as you want</span></li>
           </ul>
-          <p class="caption muted download-verify"><a href="{{ "docs/how-to/set-up/install-the-app/#download" | relURL }}">How to verify your download</a></p>
         </aside>
       </div>
     </main>
