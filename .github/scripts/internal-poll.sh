@@ -29,6 +29,7 @@ paths=(
   extension
   internal/engineering
   internal/quality/hugo
+  internal/quality/browser-results
   internal/design
   internal/specs
   internal/plans
