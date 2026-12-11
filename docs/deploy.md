@@ -38,6 +38,8 @@ lint and the tests of the scripts that read a workflow file run in
      section's release lookup on `api.github.com` (`assets/js/download.js`),
      which the privacy page discloses; it is the only host besides github.com
      (links) that a script may name;
+   - `make check-security-headers`: every page has its Content-Security-Policy
+     and the integrity hashes match ([security-headers.md](security-headers.md));
    - `make check-urls`: every public URL and every anchor the site has
      published still exists
      ([`check-site-contract.py`](../.github/scripts/check-site-contract.py)).
