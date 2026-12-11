@@ -4,9 +4,11 @@ built pages: one that holds DESIGN.md "Tables and wide content" and "Docs
 navigation on narrow screens", one that breaks the layout the way the docs did
 before (a narrow shell, a squeezed table that splits identifiers, a page that
 scrolls sideways, forty nav links above the title), and one whose Docs menu
-and contents disclosure misbehave.
+and contents disclosure misbehave. A stand-in Chrome script tests the wait
+for the harness (a stall fails, a slow run that keeps reporting does not)
+without a browser.
 
-Needs Google Chrome or Chromium. CI's runner has it; without it the Chrome
+The layout tests need Google Chrome or Chromium. CI's runner has it; without it the Chrome
 tests fail under CI and are skipped, with the reason, elsewhere. Run with
 `make test-scripts`.
 """
@@ -108,6 +110,29 @@ MENU_BAD = (
 )
 
 
+# A stand-in for Chrome: it reads the harness URL (chrome_command's last
+# argument) and posts what a harness would, on a schedule, so the wait in
+# measure() is tested without a browser. MODE "silent" posts nothing,
+# "stall" posts one progress report and then nothing, "slow" posts a report
+# a second for SLOW_STEPS seconds (past STALL_SECONDS) and then a result.
+FAKE_CHROME = """#!/usr/bin/env python3
+import json, sys, time, urllib.request
+MODE, SLOW_STEPS = __MODE__, __SLOW_STEPS__
+base = sys.argv[-1].rsplit("/", 1)[0]
+def post(path, data):
+    urllib.request.urlopen(urllib.request.Request(base + path, data=json.dumps(data).encode(), method="POST"))
+print("fake chrome started in mode " + MODE, file=sys.stderr, flush=True)
+if MODE == "stall":
+    post(__PROGRESS__, {"step": 1, "total": 5, "path": "/docs/good/index.html", "width": 1440})
+if MODE == "slow":
+    for step in range(1, SLOW_STEPS + 1):
+        post(__PROGRESS__, {"step": step, "total": SLOW_STEPS, "path": "/docs/good/index.html", "width": 1440})
+        time.sleep(1)
+    post(__RESULT__, {"results": [{"path": "/docs/good/index.html", "width": 1440, "problems": []}]})
+time.sleep(600)
+"""
+
+
 def chrome_or_skip(test: unittest.TestCase) -> None:
     try:
         layout.find_chrome()
@@ -191,6 +216,50 @@ class CheckDocsLayoutTest(unittest.TestCase):
             killpg.call_args_list,
             [mock.call(4242, signal.SIGTERM), mock.call(4242, signal.SIGKILL)],
         )
+
+    def fake_chrome(self, mode: str, slow_steps: int = 0) -> str:
+        script = self.site / f"fake-chrome-{mode}"
+        script.write_text(
+            FAKE_CHROME.replace("__MODE__", repr(mode))
+            .replace("__SLOW_STEPS__", str(slow_steps))
+            .replace("__PROGRESS__", repr(layout.PROGRESS_PATH))
+            .replace("__RESULT__", repr(layout.RESULT_PATH)),
+            encoding="utf-8",
+        )
+        script.chmod(0o755)
+        return str(script)
+
+    def test_chrome_frames_do_not_wait_on_a_display(self) -> None:
+        # On a Mac with no active display, headless Chrome's
+        # vsync never ticks (CVDisplayLinkCreateWithCGDisplay fails), the
+        # harness's requestAnimationFrame never fires and the check hung.
+        cmd = layout.chrome_command("chrome", "/tmp/profile", "http://127.0.0.1:1/h")
+        self.assertIn("--disable-gpu-vsync", cmd)
+        self.assertIn("--disable-frame-rate-limit", cmd)
+        self.assertEqual(cmd[-1], "http://127.0.0.1:1/h")
+
+    def test_a_harness_that_never_reports_fails_after_the_stall_limit(self) -> None:
+        # The hang above sat silent for the old fixed 600s; a silent harness
+        # now fails after STALL_SECONDS, with the end of Chrome's log.
+        with mock.patch.object(layout, "STALL_SECONDS", 2), mock.patch.dict(os.environ, {"CHROME_BIN": self.fake_chrome("silent")}):
+            code, err = run([str(self.site), "--page", "docs/good/index.html"])
+        self.assertEqual(code, 2, err)
+        self.assertIn("the harness reported nothing within 2s of Chrome starting", err)
+        self.assertIn("fake chrome started in mode silent", err)
+
+    def test_a_harness_that_stops_reporting_names_the_page_it_stalled_on(self) -> None:
+        with mock.patch.object(layout, "STALL_SECONDS", 2), mock.patch.dict(os.environ, {"CHROME_BIN": self.fake_chrome("stall")}):
+            code, err = run([str(self.site), "--page", "docs/good/index.html"])
+        self.assertEqual(code, 2, err)
+        self.assertIn("the harness stalled for 2s on /docs/good/index.html at 1440px (step 1 of 5)", err)
+
+    def test_a_slow_harness_that_keeps_reporting_is_not_cut_off(self) -> None:
+        # Software rendering on an ARM Linux host took about 870s for every
+        # docs page, past the old fixed 600s: a run that keeps reporting
+        # finishes however long it takes in total.
+        with mock.patch.object(layout, "STALL_SECONDS", 2), mock.patch.dict(os.environ, {"CHROME_BIN": self.fake_chrome("slow", slow_steps=5)}):
+            code, err = run([str(self.site), "--page", "docs/good/index.html"])
+        self.assertEqual(code, 0, err)
 
     def test_layout_that_holds_the_rules_passes(self) -> None:
         chrome_or_skip(self)

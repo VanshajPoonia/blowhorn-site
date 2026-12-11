@@ -34,6 +34,14 @@ does not close on Escape with focus back on its button.
 Chrome comes from $CHROME_BIN, else the first of CHROME_NAMES on PATH, else
 the macOS app bundle. No Chrome is an error, never a pass.
 
+The check has no total time limit, because a slow machine (software
+rendering on an ARM Linux host takes about a second per page and width) is
+not a broken one. Instead the harness reports each page before it measures
+it, and the check fails when STALL_SECONDS pass with no report, naming the
+page it stalled on and the end of Chrome's log. Chrome runs without vsync
+(chrome_command), so its frames never wait on a display: a Mac with no
+active display otherwise never fires requestAnimationFrame.
+
 Usage: check_docs_layout.py [BUILD_DIR] [--page docs/path/index.html ...]
 
 Exit status: 0 when every page holds, 1 when a page breaks a rule, 2 when the
@@ -82,7 +90,11 @@ KEY_CAP = 224
 MENU_FRACTION = 0.8
 HARNESS_PATH = "/__docs-layout-harness.html"
 RESULT_PATH = "/__docs-layout-result"
-TIMEOUT_SECONDS = 600
+PROGRESS_PATH = "/__docs-layout-progress"
+# The check fails when the harness reports nothing for this long: one page
+# at one width takes about a second even under software rendering, and
+# Chrome starts in a few, so this is a hang, never a slow machine.
+STALL_SECONDS = 120
 CHROME_NAMES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome")
 MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 TABLE_MARKER = 'class="table-scroll"'
@@ -107,6 +119,7 @@ const load = (f, src) => new Promise((resolve) => {
   f.src = src;
 });
 const report = (data) => fetch("__RESULT__", { method: "POST", body: JSON.stringify(data) });
+const progress = (data) => fetch("__PROGRESS__", { method: "POST", body: JSON.stringify(data) });
 const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 const shown = (win, el) => !!el && win.getComputedStyle(el).display !== "none" && el.getClientRects().length > 0;
 function navigation(doc, win, width) {
@@ -278,10 +291,12 @@ function measure(doc, win, width) {
 }
 (async () => {
   const out = [];
+  const total = VIEWPORTS.length * PAGES.length;
   try {
     for (const [width, height] of VIEWPORTS) {
       const f = frame(width, height);
       for (const path of PAGES) {
+        await progress({ step: out.length + 1, total, path, width });
         await load(f, path);
         const doc = f.contentDocument, win = f.contentWindow;
         await doc.fonts.ready;
@@ -340,6 +355,7 @@ def harness_html(pages: list[str]) -> bytes:
         .replace("__VIEWPORTS__", json.dumps([list(v) for v in VIEWPORTS]))
         .replace("__MIN_COLUMN__", str(MIN_COLUMN_AT_1440))
         .replace("__RESULT__", RESULT_PATH)
+        .replace("__PROGRESS__", PROGRESS_PATH)
         .replace("__TITLE_FRACTION__", str(TITLE_FRACTION))
         .replace("__TITLE_PERCENT__", str(round(TITLE_FRACTION * 100)))
         .replace("__SHELL_BREAKPOINT__", str(SHELL_BREAKPOINT))
@@ -353,8 +369,8 @@ def harness_html(pages: list[str]) -> bytes:
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     """Serves the built site and the harness page, and takes the harness's
-    one result back as a POST. measure() makes a subclass per run, so no
-    run state is shared between runs."""
+    progress reports and its one result back as POSTs. measure() makes a
+    subclass per run, so no run state is shared between runs."""
 
     harness = b""
     run: "Run"
@@ -370,16 +386,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self) -> None:  # noqa: N802 (http.server API)
-        if self.path != RESULT_PATH:
+        if self.path not in (RESULT_PATH, PROGRESS_PATH):
             self.send_error(404)
             return
         body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
         try:
-            self.run.result = json.loads(body)
+            data = json.loads(body)
         except json.JSONDecodeError as err:
-            self.run.result = {"error": f"unreadable harness result: {err}"}
+            data = {"error": f"unreadable harness {'result' if self.path == RESULT_PATH else 'progress'}: {err}"}
         self.send_response(204)
         self.end_headers()
+        if self.path == PROGRESS_PATH and "error" not in data:
+            self.run.progressed(data)
+            return
+        self.run.result = data
         self.run.done.set()
 
     def log_message(self, *args) -> None:
@@ -387,11 +407,30 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 class Run:
-    """One harness run: the result the harness posts, and when it arrived."""
+    """One harness run: the result the harness posts, when it arrived, and
+    the page the harness last said it was measuring, and when."""
 
     def __init__(self) -> None:
         self.result: dict = {}
         self.done = threading.Event()
+        self.step: dict = {}
+        self.last_report = time.monotonic()
+
+    def progressed(self, step: dict) -> None:
+        self.step = step
+        self.last_report = time.monotonic()
+
+    def stalled(self, now: float) -> bool:
+        return now - self.last_report > STALL_SECONDS
+
+    def stall_message(self) -> str:
+        if not self.step:
+            return f"the harness reported nothing within {STALL_SECONDS}s of Chrome starting"
+        step = self.step
+        return (
+            f"the harness stalled for {STALL_SECONDS}s on {step.get('path')} at {step.get('width')}px"
+            f" (step {step.get('step')} of {step.get('total')})"
+        )
 
 
 def chrome_command(chrome: str, profile: str, url: str) -> list[str]:
@@ -399,6 +438,13 @@ def chrome_command(chrome: str, profile: str, url: str) -> list[str]:
         chrome,
         "--headless=new",
         "--disable-gpu",
+        # The harness waits on requestAnimationFrame. With vsync, headless
+        # Chrome ties its frames to a display; on a Mac with no active
+        # display (CVDisplayLinkCreateWithCGDisplay fails) they never come
+        # and the harness hangs. Without vsync and the frame rate limit,
+        # frames come from a timer, on any machine.
+        "--disable-gpu-vsync",
+        "--disable-frame-rate-limit",
         "--no-first-run",
         "--no-default-browser-check",
         "--hide-scrollbars",
@@ -462,23 +508,23 @@ def measure(build_dir: Path, pages: list[str], chrome: str) -> list[dict]:
                     stderr=log,
                     start_new_session=hasattr(os, "killpg"),
                 )
+                run.progressed({})
                 try:
-                    deadline = time.monotonic() + TIMEOUT_SECONDS
                     while not run.done.wait(1):
                         exited = proc.poll()
-                        if exited is not None or time.monotonic() > deadline:
+                        if exited is not None or run.stalled(time.monotonic()):
                             break
                 finally:
                     stop_chrome(proc)
             if not run.done.is_set():
-                stderr = log_path.read_text(encoding="utf-8", errors="replace")
+                stderr = log_path.read_text(encoding="utf-8", errors="replace").strip()[-400:]
     finally:
         server.shutdown()
         server.server_close()
     if not run.done.is_set():
         if exited is not None:
-            raise RuntimeError(f"Chrome exited {exited} before the harness reported: {stderr.strip()[-400:]}")
-        raise RuntimeError(f"the harness did not report within {TIMEOUT_SECONDS}s")
+            raise RuntimeError(f"Chrome exited {exited} before the harness reported: {stderr}")
+        raise RuntimeError(f"{run.stall_message()}; Chrome's log ends: {stderr or '(empty)'}")
     if "error" in run.result:
         raise RuntimeError(f"the harness failed: {run.result['error']}")
     results = run.result.get("results")
