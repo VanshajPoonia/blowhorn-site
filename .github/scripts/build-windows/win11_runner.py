@@ -66,7 +66,11 @@ SKEW = timedelta(seconds=30)
 
 
 class Win11Error(RuntimeError):
-    pass
+    """An error that may name the run to cancel, so a run found while waiting is not left queued."""
+
+    def __init__(self, message: str, run_id: str | None = None):
+        super().__init__(message)
+        self.run_id = run_id
 
 
 class NotFound(Win11Error):
@@ -248,6 +252,7 @@ def wait_for_job(gh: GitHub, run_id: str | None, branch: str, version: str, ref:
     """The run and its win11 job, once that job waits for a runner with `label`."""
     deadline = time.monotonic() + timeout
     title = run_name(version, ref)
+    seen: str | None = run_id
     while True:
         candidates = [run_id] if run_id else [
             str(run["id"])
@@ -255,16 +260,19 @@ def wait_for_job(gh: GitHub, run_id: str | None, branch: str, version: str, ref:
             if run.get("display_title") == title and (parse_time(run.get("created_at")) or since) >= since
         ]
         for candidate in candidates:
+            seen = candidate
             try:
                 job = our_job(gh.jobs(candidate), label)
             except NotFound:
                 continue
+            except Win11Error as error:
+                raise Win11Error(str(error), run_id=candidate) from error
             if job and job.get("status") in WAITING:
                 return candidate, job
             if job:
-                raise Win11Error(f"the win11 job of run {candidate} is {job.get('status')} before its runner was started")
+                raise Win11Error(f"the win11 job of run {candidate} is {job.get('status')} before its runner was started", run_id=candidate)
         if time.monotonic() > deadline:
-            raise Win11Error(f"no '{WIN11_JOB}' job waiting for {label} within {timeout / 60:.0f} minutes")
+            raise Win11Error(f"no '{WIN11_JOB}' job waiting for {label} within {timeout / 60:.0f} minutes", run_id=seen)
         time.sleep(10)
 
 
@@ -317,6 +325,7 @@ def build(args: argparse.Namespace, gh: GitHub, win11: Win11) -> int:
     run_id = gh.dispatch(args.branch, inputs)
     log(f"dispatched {WORKFLOW} on {args.branch} for {args.version} {args.ref} with label {label}")
     started = False
+    leftover_processes: list[str] = []
     try:
         run_id, job = wait_for_job(gh, run_id, args.branch, args.version, args.ref, label, since, args.queue_minutes * 60)
         log(f"run https://github.com/{REPO}/actions/runs/{run_id}: '{WIN11_JOB}' waits for {label}")
@@ -329,21 +338,24 @@ def build(args: argparse.Namespace, gh: GitHub, win11: Win11) -> int:
         ran = our_job(gh.jobs(run_id), label) or {}
         if ran.get("runner_name") != name:
             raise Win11Error(f"the win11 job ran on {ran.get('runner_name')!r}, not {name}")
-    except BaseException:
-        if run_id:
-            cancel_if_waiting(gh, run_id, label)
+    except BaseException as error:
+        # A run found while waiting rides on the error: dispatch printed no URL, so run_id is still unset.
+        if cancel_id := getattr(error, "run_id", None) or run_id:
+            cancel_if_waiting(gh, cancel_id, label)
         raise
     finally:
         if started:
             left = ensure_deregistered(gh, name)
             log("runner deregistered itself" if left else f"runner {name} was still registered; deleted it")
-            processes = win11.runner_processes()
-            log("no runner process left on win11" if not processes else f"runner processes left on win11: {', '.join(processes)}")
+            leftover_processes = win11.runner_processes()
+            log("no runner process left on win11" if not leftover_processes else f"runner processes left on win11: {', '.join(leftover_processes)}")
 
     info = wait_for_run(gh, run_id, args.run_minutes * 60)
     for line in durations(gh.jobs(run_id)):
         print(line)
     log(f"run https://github.com/{REPO}/actions/runs/{run_id} concluded {info.get('conclusion')}")
+    if leftover_processes:
+        raise Win11Error(f"runner processes left on win11: {', '.join(leftover_processes)}")
     return 0 if info.get("conclusion") == "success" else 1
 
 

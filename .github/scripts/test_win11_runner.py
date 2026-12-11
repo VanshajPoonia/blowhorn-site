@@ -241,6 +241,32 @@ class BuildFlowTest(unittest.TestCase):
             self.run_build(gh)
         self.assertEqual(gh.cancelled, ["555"])
 
+    def test_a_run_found_while_waiting_is_cancelled_when_the_wait_times_out_or_its_jobs_cannot_be_read(self):
+        # dispatch printed no run URL, so the run is only known from the listing of recent runs.
+        title = w.run_name("3.0.5", REF)
+        recent = [{"id": 777, "display_title": title, "created_at": "2999-01-01T00:00:00Z"}]
+        for name, jobs, message in (
+            ("timeout", lambda run_id: [], "waiting for"),
+            ("unreadable", lambda run_id: (_ for _ in ()).throw(w.Win11Error("api down")), "api down"),
+        ):
+            with self.subTest(name):
+                gh = FakeGitHub()
+                gh.dispatch = lambda branch, inputs: None
+                gh.recent_runs = lambda branch: recent
+                gh.jobs = jobs
+                clock = iter(range(0, 10_000, 100))
+                with mock.patch.object(w.time, "monotonic", lambda: next(clock)), self.assertRaisesRegex(w.Win11Error, message):
+                    self.run_build(gh)
+                self.assertEqual(gh.cancelled, ["777"])
+
+    def test_a_runner_process_left_on_win11_fails_a_build_whose_run_succeeded(self):
+        gh = FakeGitHub()
+        answers = iter([[], ["Runner.Worker (pid 4)"]])  # clean at the preflight, a worker left after the run
+        with mock.patch.object(FakeWin11, "runner_processes", lambda self: next(answers)):
+            with self.assertRaisesRegex(w.Win11Error, r"left on win11: Runner\.Worker"):
+                self.run_build(gh)
+        self.assertEqual(gh.cancelled, [])
+
     def test_a_failed_run_exits_nonzero(self):
         gh = FakeGitHub()
         gh.run_info = lambda run_id: {"status": "completed", "conclusion": "failure"}
@@ -300,6 +326,20 @@ class PowerShellScriptsTest(unittest.TestCase):
         self.assertIn("$env:GITHUB_WORKFLOW_REF -clike 'blowhorn-ai/blowhorn-site/.github/workflows/build-windows.yml@refs/heads/*'", text)
         self.assertIn("$env:GITHUB_JOB -ceq 'build-windows-win11'", text)
         self.assertIn("exit 1", text)
+
+    def test_a_refused_job_has_the_worker_stopped_so_no_unconditional_step_runs_after_it(self):
+        text = self.hook
+        refused = text[text.index("if ($failed.Count -gt 0) {") :]
+        self.assertLess(refused.index("taskkill.exe /F /T"), refused.index("exit 1"))
+        self.assertIn("Runner.Worker", refused)
+
+    def test_one_build_at_a_time_through_a_machine_wide_mutex_held_until_cleanup(self):
+        text = self.run_once
+        mutex = text.index("Global\\BlowhornWin11Runner")
+        self.assertLess(mutex, text.index("Runner.Listener -ErrorAction SilentlyContinue | Where-Object { $_.Path -like \"$Root\\*\" }).Count -gt 0"))
+        # Every cleanup, the one after the runner exits included, runs before the mutex is released.
+        self.assertGreater(text.index("$mutex.ReleaseMutex()"), text.rindex("Stop-Leftovers"))
+        self.assertIn("catch [System.Threading.AbandonedMutexException]", text)
 
     def test_the_runner_download_is_pinned_and_checked(self):
         version = re.search(r"\$Version = '([0-9.]+)'", self.install)

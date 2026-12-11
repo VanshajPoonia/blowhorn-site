@@ -131,6 +131,12 @@ class BuildWindowsWorkflowTest(unittest.TestCase):
         self.assertEqual(first["env"], {"RUNNER_KIND": "${{ runner.environment }}"})
         self.assertIn('"$RUNNER_KIND" != "self-hosted"', first["run"])
 
+    def test_the_win11_job_has_no_step_that_runs_after_the_job_started_hook_refused_it(self):
+        # A nonzero exit of the hook skips default-condition steps only; an unconditional one would still run.
+        for step in self.win11["steps"]:
+            with self.subTest(step=step.get("name")):
+                self.assertNotRegex(str(step.get("if", "")), r"always\(\)|failure\(\)|cancelled\(\)")
+
     def test_the_win11_handoff_is_the_installer_step_s_input_kept_one_day(self):
         uploads = [s for s in self.win11["steps"] if str(s.get("uses", "")).startswith("actions/upload-artifact")]
         self.assertEqual(len(uploads), 1)
