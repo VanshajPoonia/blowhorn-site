@@ -469,7 +469,7 @@ repository, and only the internal environment mounts it.
 | Target | What it does | Output |
 | --- | --- | --- |
 | `make site-build` | Public build (`hugo`, production environment, `renderSegments = ["public"]`), what CI deploys | `public/`, no `/internal/` |
-| `make site-internal-build` | Internal build (`hugo --environment internal`, `renderSegments = ["internal"]`) with the blowhorn clone mounted; renders only `/internal/`, with its own header, footer and navigation, and Docsy offline search over those internal pages only; the output's root page redirects to `/internal/` | `public-internal/`: `/internal/` pages, and `offline-search-index.json` at the output root |
+| `make site-internal-build` | Internal build (`hugo --environment internal`, `renderSegments = ["internal"]`) with the blowhorn clone mounted; renders only `/internal/`, with its own header, footer and navigation, Docsy offline search over those internal pages only, and a Pagefind index for the internal search dialog; the output's root page redirects to `/internal/` | `public-internal/`: `/internal/` pages, `offline-search-index.json` at the output root, and Pagefind UI and index under `/pagefind/` |
 | `make site` / `make site-internal` | Live-reload servers for the two builds (the internal one renders in memory) | http://localhost:1313 |
 
 The internal targets need a blowhorn clone at `BLOWHORN_DIR`
@@ -816,7 +816,9 @@ The workflow, in order (each step is a make target):
    `internal/design`, `internal/specs`, `internal/plans`,
    `internal/research`, `internal/features`) with the read-only deploy key.
 5. `site-internal-build` with `BASE_URL=https://internal.blowhorn.ai/`, output
-   suppressed.
+   suppressed; it generates Pagefind's internal-only index after Hugo.
+   `site-internal-search-check` confirms the UI and index are present before
+   deployment.
 6. `site-internal-worker-deploy`: `wrangler deploy` with a filtered summary,
    then `verify-worker` (workers.dev and previews off).
 7. `site-internal-verify`: unauthenticated probes of `/`, a deep link, an
