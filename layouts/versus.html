@@ -91,7 +91,7 @@
         {{- with $p.art }}
         {{- /* Optional page art: one approved cast or troops image with a
           real-text caption. Renders only on pages that set `art`. */ -}}
-        <section class="agent-section" aria-labelledby="art-title">
+        <section class="agent-section" {{ if .heading }}aria-labelledby="art-title"{{ else }}aria-label="Illustration"{{ end }}>
           {{- with .heading }}
           <div class="section-head">
             <h2 id="art-title" class="h2">{{ . }}</h2>
@@ -172,7 +172,7 @@
         {{- /* Optional terminal code card: one CLI example that shows the
           difference better than words. Renders only on pages that set `code`.
           Pages use either heading/lede or intro/title; both render one card. */ -}}
-        <section class="agent-section versus-code" aria-labelledby="code-title">
+        <section class="agent-section versus-code" {{ if .heading }}aria-labelledby="code-title"{{ else }}aria-label="CLI example"{{ end }}>
           <div class="section-head">
             {{- with .heading }}<h2 id="code-title" class="h2">{{ . }}</h2>{{ end }}
             {{- with .lede }}<p class="muted">{{ . }}</p>{{ end }}

@@ -120,8 +120,8 @@ regenerate them. Claims on every page come from the product repository's
   Download and install pages (`/download`, `/download/thanks`, `docs/reference/requirements`,
   `docs/how-to/set-up/`) state the exact requirement: "Requires macOS 13 or newer and Google
   Chrome 142 or newer" (142 is the engine's `MINIMUM_CHROME_MAJOR`), never "for now". On
-  `/download` each card also repeats its own minimum (`.download-req`; `download.js` keeps it
-  when it refills the Mac card), so a floor change touches the cards, the requirements block
+  `/download` each setup step and card also repeats its own minimum (`.download-req`), so a
+  floor change touches the steps, the cards, the requirements block
   and `/download/thanks`. Docs about
   using the app or CLI name Google Chrome and "Chrome profile", matching the app's labels ("Add to
   Chrome", "Show my Chrome profiles"). Competitor facts, Chrome Web Store, code, commands and URLs
@@ -195,6 +195,11 @@ Check the built HTML in `public/`, not the source. Goldmark's typographer is off
 stay straight; HTML is not minified so html-validate can check what ships. For a visual
 change, follow the screenshot checklist in `docs/deploy.md` (390, 820 and 1440 px, light
 and dark, no horizontal scroll from 320 px).
+Docs columns are `.prose-fluid`: the measure bounds running text, tables span the column and
+scroll inside `.table-scroll`, and table code never wraps (DESIGN.md "Tables and wide content").
+Below 992px the docs nav waits behind the "Docs menu" disclosure and below 1280px the contents
+are an inline "On this page" disclosure (DESIGN.md "Docs navigation on narrow screens").
+`make check-docs-layout` measures both in headless Chrome, so it needs Chrome or `CHROME_BIN`.
 
 ## Worktrees and landing a change
 

@@ -14,7 +14,7 @@ bookmarklet. `blowhorn post` publishes from these activities and nothing else.
 
 | Column | What to put there |
 | --- | --- |
-| `Platform` | One `blowhorn post` publishes to: `linkedin`, `x`, `reddit`, `hn`, `slack`, `bluesky`, `github` (`twitter` and `bsky` also work) |
+| `Platform` | One `blowhorn post` publishes to: `linkedin`, `x`, `reddit`, `hn`, `slack`, `bluesky`, `github` (`twitter` and `bsky` also work, in any case; it is kept as the platform's own name, so `X` reads back as `x`) |
 | `Profile` | Who posts it, or `all`. Never blank: a blank profile is refused rather than read as `all` |
 | `Destination` | Where it goes: `r/<sub>` on Reddit, a link URL on Hacker News, the workspace on Slack (the channel goes in `Amplify`) |
 | `Message Text` | The post itself |
@@ -38,13 +38,21 @@ rules that make an activity pending for a post run:
 - `pending`: a run will pick it up.
 - `scheduled`: `Promote On` is in the future.
 - `draft`: `Approved?` is not `yes`.
+- `held`: `Approved?` is `yes`, and your Blowhorn account holds the
+  activity for approval (for example, an AI app wrote it under a plan
+  that includes approval before publishing). No run picks it up until it
+  is approved there. In the app it reads **held for approval**, under
+  Drafts, with no approve control: marking it ready again changes nothing.
 - `done`: `Date Promoted` is set.
 - `unread`: the submit was clicked and nothing afterwards confirmed it
   (`Date Promoted` says `clicked, outcome not read`). The activity is not
   pending and not done, and no run posts it again. Check the platform,
   then clear `Date Promoted` to try it again.
 - `invalid`: a `Promote On` that will not parse. A post run skips it with
-  a warning.
+  a warning. When the stored time itself cannot be read, only that
+  activity is invalid: the list shows the stored text under `Promote On`
+  and, with `--json`, the reason in `problem`, and every other activity is
+  read and posted as usual.
 - `unsupported`: a `Platform` `blowhorn post` cannot publish to.
 
 ## Threads
@@ -74,6 +82,12 @@ blowhorn content posts
 
 # Only what a run would pick up now, as JSON.
 blowhorn content list --pending --json
+
+# The first 50 activities. With --json the answer says whether more remain.
+blowhorn content list --limit 50 --json
+
+# The first 50 posts and the first 50 jobs, each half saying where its next 50 start.
+blowhorn content posts --limit 50 --json
 
 # One profile's activities; only X activities.
 blowhorn content list --profile company

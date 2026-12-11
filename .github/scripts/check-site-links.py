@@ -66,9 +66,21 @@ def resolve(root: Path, source: Path, ref: str) -> Path:
     return target
 
 
+def check_aria_labelledby(page: Path) -> list[str]:
+    text = page.read_text(encoding="utf-8", errors="ignore")
+    ids = set(re.findall(r'(?<![a-zA-Z0-9_-])id="([^"]+)"', text))
+    dangling = []
+    for match in re.finditer(r'(?<![a-zA-Z0-9_-])aria-labelledby="([^"]+)"', text):
+        for ref in match.group(1).split():
+            if ref not in ids:
+                dangling.append(ref)
+    return dangling
+
+
 def main(root: Path) -> int:
     root = root.resolve()
     missing = []
+    dangling_aria = []
     pages = sorted(root.rglob("*.html"))
     sheets = sorted(root.rglob("*.css"))
     if not pages:
@@ -84,10 +96,15 @@ def main(root: Path) -> int:
                 missing.append(f"{source.relative_to(root)}: {ref}")
             elif root not in target.parents and target != root:
                 missing.append(f"{source.relative_to(root)}: {ref} (outside the site root)")
+    for page in pages:
+        for ref in check_aria_labelledby(page):
+            dangling_aria.append(f"{page.relative_to(root)}: aria-labelledby=\"{ref}\"")
     for item in missing:
         print(f"missing local reference: {item}", file=sys.stderr)
-    print(f"checked {len(pages)} page(s) and {len(sheets)} stylesheet(s), {len(missing)} missing reference(s)")
-    return 1 if missing else 0
+    for item in dangling_aria:
+        print(f"dangling aria-labelledby: {item}", file=sys.stderr)
+    print(f"checked {len(pages)} page(s) and {len(sheets)} stylesheet(s), {len(missing)} missing reference(s), {len(dangling_aria)} dangling aria-labelledby")
+    return 1 if (missing or dangling_aria) else 0
 
 
 if __name__ == "__main__":

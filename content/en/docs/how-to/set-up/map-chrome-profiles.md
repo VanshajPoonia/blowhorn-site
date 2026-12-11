@@ -107,16 +107,32 @@ account, choose **Use @handle** to keep the account it signs in as, or
 try another one. Confirm waits until every account you turned on is
 checked; if Bluesky or GitHub can't be reached, choose **Check again**
 later, or turn that account off and add it from Profiles afterwards.
-If you are signed in to bsky.app in that Chrome profile with the account's
-own password, turning Bluesky on in Profiles makes the app password for you,
-with no pasting. Any other case opens the panel with one line saying why. In setup, a pasted app password is not checked for direct message access (the
-Check here only confirms Bluesky accepts it). Profiles does check it, and
-refuses one made without "Allow access to your direct messages" turned on;
-Bluesky's page calls it that when you add one.
+When Blowhorn can't make the Bluesky app password for you (see below),
+the panel opens with one line saying why: not signed in to bsky.app, signed
+in with an app password, a sign-in that needs bsky.app opened once, or
+signed in as a different account than the profile's. In setup and in
+Profiles, Check refuses an app password made without "Allow access to your
+direct messages" turned on, even though Bluesky accepts it; Bluesky's page
+calls it that when you add one. An app password you made before Blowhorn
+needed direct messages is often one of these: make a new one with the option
+on and paste that.
 **Cancel** closes the row without changing a token or app password already
 saved. In Profiles, the same Check runs before a token or app password is
 saved, and one the profile already has for the same account counts with
 no retyping.
+
+When you make a Bluesky app password, turn on **Allow access to your
+direct messages** before you copy it, so Blowhorn can send direct messages
+as well as post.
+
+Where Blowhorn can make the Bluesky app password itself, from your bsky.app
+sign-in in that Chrome profile, the row says what turning it on allows
+instead of asking for one, and Confirm makes it, named
+`Blowhorn <profile>`. If it can't (bsky.app is signed in as another
+account, or with an app password, or its sign-in needs a fresh visit), the
+row says why and Bluesky is left as it was; paste an app password there,
+or turn Bluesky off, and Confirm again. This works the same in setup and in
+Profiles.
 
 The survey behind the step is `blowhorn chrome discover`, and the apply is
 `blowhorn chrome confirm`, which reads the confirmed assignments as JSON

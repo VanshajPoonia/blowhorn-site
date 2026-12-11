@@ -1,0 +1,10 @@
+{{- /* RFC 9116 security.txt, served at /.well-known/security.txt.
+  Expires is computed at build time (six months out): every deploy renews it, and a
+  site that stops deploying lets it lapse, which is the signal RFC 9116 wants. The
+  contact and policy are the ones SECURITY.md and docs/security-headers.md describe.
+  `make check-security-headers` validates the built file. */ -}}
+Contact: mailto:security@blowhorn.ai
+Expires: {{ now.UTC.AddDate 0 6 0 | time.Format "2006-01-02T15:04:05.000Z" }}
+Preferred-Languages: en
+Canonical: {{ "/.well-known/security.txt" | absURL }}
+Policy: https://github.com/blowhorn-ai/blowhorn-site/blob/master/SECURITY.md

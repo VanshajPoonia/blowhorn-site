@@ -45,7 +45,7 @@ PAGES = {
         "main", "glyph-download", "download-title", "download-status",
     ],
     "download/thanks/index.html": [
-        "main", "thanks-title", "steps", "download-fallback", "updates-email",
+        "main", "thanks-title", "steps", "download-fallback",
     ],
     "legal/index.html": [
         "main", "glance", "policies",
@@ -330,6 +330,7 @@ FILES = [
     "CNAME",
     "favicon.ico",
     "robots.txt",
+    ".well-known/security.txt",
     "sitemap.xml",
     "llms.txt",
     "llms-full.txt",
@@ -342,6 +343,7 @@ FILES = [
     "assets/brand/logo/blowhorn-apple-touch-icon-180.png",
     "brand/blowhorn-brand-kit.zip",
     "brand/blowhorn-logo-kit.zip",
+    "downloads/blowhorn-cursors-windows.zip",
 ]
 
 

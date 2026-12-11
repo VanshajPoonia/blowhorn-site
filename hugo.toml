@@ -117,6 +117,14 @@ renderSegments = ["public"]
 [taxonomies]
   tag = "tags"
 
+# /.well-known/security.txt (RFC 9116): rendered by layouts/security.securitytxt.txt
+# from content/en/security-txt.md, so its Expires date moves with every deploy.
+[outputFormats.securitytxt]
+  baseName = "security"
+  mediaType = "text/plain"
+  isPlainText = true
+  notAlternative = true
+
 [outputFormats.md]
   baseName = "index"
   mediaType = "text/markdown"
@@ -203,7 +211,7 @@ renderSegments = ["public"]
   # The redirect and onboarding pages at the site root stay out of llms.txt,
   # as they stay out of sitemap.xml. /preview/ holds unreleased platform pages
   # (docs/platform-pages.md): noindex, out of the sitemap, search and llms.txt.
-  exclude = ["/download/thanks/", "/home-reveille/", "/install/", "/signup/", "/login/", "/welcome/", "/early-access/", "/preview/**"]
+  exclude = ["/.well-known/security.txt", "/download/thanks/", "/home-reveille/", "/install/", "/signup/", "/login/", "/welcome/", "/early-access/", "/preview/**"]
 
 # Hugo module configuration, as layer5io/docs.
 [module]

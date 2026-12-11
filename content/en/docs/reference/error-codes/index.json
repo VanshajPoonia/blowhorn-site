@@ -1067,6 +1067,60 @@
         }
       ],
       "referenceUrl": "https://blowhorn.ai/docs/reference/error-codes/blowhorn-engine-1026/"
+    },
+    {
+      "code": "blowhorn-engine-1027",
+      "numericCode": "1027",
+      "moniker": "ErrCredentialNoDirectMessages",
+      "component": {
+        "type": "blowhorn",
+        "name": "blowhorn-engine"
+      },
+      "severity": "error",
+      "shortDescription": "This Bluesky app password can't reach direct messages.",
+      "longDescription": "Blowhorn checked the Bluesky app password without storing it. Bluesky accepted it for the expected account but refused to read the account's direct messages with it, so it was made without direct message access. Blowhorn sends direct messages as the account, so it only uses an app password that can reach them.",
+      "probableCauses": [
+        {
+          "id": "app-password-without-direct-messages",
+          "description": "The app password was made without \"Allow access to your direct messages\" turned on, as app passwords made before Blowhorn needed direct messages often were.",
+          "remediations": [
+            {
+              "id": "make-app-password-with-direct-messages",
+              "description": "Make a new app password on bsky.app with \"Allow access to your direct messages\" turned on, then paste it and check again."
+            }
+          ]
+        }
+      ],
+      "referenceUrl": "https://blowhorn.ai/docs/reference/error-codes/blowhorn-engine-1027/"
+    },
+    {
+      "code": "blowhorn-engine-1028",
+      "numericCode": "1028",
+      "moniker": "ErrCommandNotAvailableHere",
+      "component": {
+        "type": "blowhorn",
+        "name": "blowhorn-engine"
+      },
+      "severity": "error",
+      "shortDescription": "This command is not available in this version of Blowhorn yet.",
+      "longDescription": "This version of Blowhorn answers only some commands so far, and this is not one of them. Nothing was changed. The Windows preview is such a version: a command it does not answer yet stops here instead of running part of the way.",
+      "probableCauses": [
+        {
+          "id": "not-built-for-this-computer",
+          "description": "The command has not been built for this computer's version of Blowhorn yet, as with the Windows preview.",
+          "remediations": [
+            {
+              "id": "update-blowhorn",
+              "description": "Update Blowhorn when a newer version is out; each version answers more commands."
+            },
+            {
+              "id": "use-macos",
+              "description": "Run the command from Blowhorn on macOS, which answers more commands than the Windows preview."
+            }
+          ]
+        }
+      ],
+      "referenceUrl": "https://blowhorn.ai/docs/reference/error-codes/blowhorn-engine-1028/"
     }
   ]
 }

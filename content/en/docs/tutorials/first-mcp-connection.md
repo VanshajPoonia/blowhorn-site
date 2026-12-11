@@ -54,10 +54,15 @@ In a new chat, ask:
 
 > Which Blowhorn tools do you have?
 
-You should see nine: seven reads, `listContentItems`, `getContentItem`,
-`getEvents`, `getConnections`, `listSchedules`, `getScheduleById` and
-`getPlatformSessions`, and two writes, `insertContentItem` and
-`updateContentItem`.
+Cloud 1.0.416 and later serve 37 tools, so you should see 37 tools:
+27 reads, such as `listContentItems`, `getProfiles`, `listSchedules`
+and `listRequests`, and ten writes, such as `insertContentItem` and
+`createSchedule`. The [MCP server
+reference](/docs/reference/mcp-server/#the-hosted-gateway) lists every
+one. A newer Cloud can add more; `tools/list` shows the current set.
+If Claude Desktop asked for fewer scopes when you signed in, the tools
+it was not granted still show, and a call to one is refused with
+`403 insufficient_scope`.
 If the list is empty, or the client says it cannot connect, check the
 URL and the token, then restart Claude Desktop. A `401` means the
 header is missing, the token is no longer valid, or you need to sign
@@ -75,13 +80,25 @@ This step writes nothing.
 ## 4. Before you let it write {#section-4-before-you-let-it-write}
 
 Stop here for this lesson, and read this before you ask the assistant
-to write anything. The two write tools need the `content:write` scope,
-and what they write does not wait for your approval. Your desktop app
-posts it on your own schedule, so a post your assistant adds goes out
-when your schedule picks it up. The assistant cannot publish
-directly, approve, run a job or change your schedule; the app does the
+to write anything. Each of the ten write tools needs a write scope: the
+content and media writes need `content:write`, `createSchedule` and
+`updateSchedule` need `schedule:write`, and `updateOrgSchedulePause`
+and `updateOrgScheduleStop` need `controls:write`. Four of them save,
+change or retract content items and two upload an image or video
+through your Google Drive. The other four create or change schedules
+and pause or stop an organization's scheduled work.
+
+A content item the assistant marks ready does not wait for your
+approval: your desktop app posts it on your own schedule, so a post
+your assistant adds goes out when your schedule picks it up. One it
+does not mark ready waits as a draft. An upload alone is never posted;
+it goes out only when a content item names it. The assistant cannot
+publish directly, approve a post or run a job; the app does the
 posting. Approval before publishing is a plan feature
 ([Pricing](https://blowhorn.ai/pricing)), and no plan includes it yet.
+Once your plan includes it, what the assistant writes waits for you in
+the app's **Held for approval** list
+([Approve posts an AI app wrote](/docs/how-to/publish/approve-ai-app-posts/)).
 
 So when you want a post from it later:
 
@@ -91,8 +108,9 @@ So when you want a post from it later:
    screen before your schedule runs. Pause your schedule in the app if
    you want more time.
 
-A token without `content:write` is refused with
-`403 insufficient_scope`, so a token without that scope can only read.
+A connection without `content:write` is refused with
+`403 insufficient_scope` when it tries to write content, so a
+connection granted only read scopes can only read.
 
 ## Related
 

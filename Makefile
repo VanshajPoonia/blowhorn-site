@@ -39,9 +39,10 @@ include .github/build/Makefile.show-help.mk
 #   setup-ci           Install the exact locked dependencies (npm ci), as CI does.
 #   validate-html      Production build, then html-validate on every page.
 #   check-third-party  Production build, then fail on any request to another host.
+#   check-security-headers  Production build, then fail on a missing CSP, integrity hash or security.txt.
 #   check-urls         Production build, then fail on a lost public URL or anchor.
 #   site-check         Production build once, then validate-html, check-links,
-#                      check-third-party, check-urls, check-no-internal,
+#                      check-third-party, check-security-headers, check-urls, check-no-internal,
 #                      check-theme, check-platform-docs, check-naming,
 #                      check-action-matrix, check-platform-pages,
 #                      check-download-links and check-install-cta (site.yml).
@@ -77,6 +78,9 @@ include .github/build/Makefile.show-help.mk
 #                      BLOWHORN_DIR, default ../blowhorn) into public-internal/.
 #                      BASE_URL=... sets the base URL (the deploy passes
 #                      https://internal.blowhorn.ai/).
+#   site-internal-search-check
+#                      Verify the internal build includes Pagefind's UI and
+#                      generated search index.
 #   site, site-internal
 #                      Live-reload servers for the two builds.
 #   site-internal-deploy
@@ -104,7 +108,7 @@ include .github/build/Makefile.show-help.mk
 #   check              site-check, test-scripts and workflow-check.
 #   ci                 setup-ci, then every check site.yml and workflow-checks.yml run.
 #   dmg-check          Sanity-check a disk image: make dmg-check DMG=path/to/file.dmg
-#   dmg-resolve, dmg-download, dmg-package, dmg-release,
+#   dmg-resolve, dmg-windows, dmg-download, dmg-package, dmg-release,
 #   dmg-pin-download, dmg-sync-docs
 #                      The steps of publish-dmg.yml (see docs/distribution.md).
 #   dmg-verify         Optional local macOS check of a packaged DMG's
@@ -243,13 +247,23 @@ site-internal-build: check-go check-deps check-blowhorn
 	if [ -n "$(BASE_URL)" ]; then \
 		base_url="$(BASE_URL)"; \
 		base_url="$${base_url%/}/"; \
-		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal -- --baseURL "$$base_url"; \
+		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal -- --baseURL "$$base_url" && \
+		npm run index:search:internal; \
 	else \
-		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal; \
+		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal && \
+		npm run index:search:internal; \
 	fi
 
 
-.PHONY: site-internal-catalog-check
+.PHONY: site-internal-search-check site-internal-catalog-check
+## Fail unless the internal build contains Pagefind's UI and generated search index.
+site-internal-search-check:
+	@test -s public-internal/pagefind/pagefind-ui.js \
+		&& test -s public-internal/pagefind/pagefind-ui.css \
+		&& test -s public-internal/pagefind/pagefind-entry.json \
+		&& find public-internal/pagefind -type f -name '*.pf_index' -print -quit | grep -q . \
+		|| { echo "Internal Pagefind output is missing; rerun make site-internal-build."; exit 1; }
+
 ## Fail if the built internal catalog references a marketing-assets file missing from public-internal/: make site-internal-catalog-check (after site-internal-build).
 site-internal-catalog-check:
 	$(PYTHON) .github/scripts/check-internal-catalog.py
@@ -337,6 +351,10 @@ check-docs-headings:
 check-third-party: site-build
 	python3 .github/scripts/check-third-party.py $(BUILD_DIR)
 
+## Build for production, then fail if a page lost its Content-Security-Policy, a first-party script or stylesheet lost a matching integrity hash, or /.well-known/security.txt is missing, invalid or near expiry (docs/security-headers.md).
+check-security-headers: site-build
+	python3 .github/scripts/check_security_headers.py $(BUILD_DIR)
+
 ## Build for production, then fail if a published URL or anchor is gone.
 check-urls: site-build
 	python3 .github/scripts/check-site-contract.py $(BUILD_DIR)
@@ -393,15 +411,23 @@ check-platform-pages: site-build
 	python3 .github/scripts/check_platform_pages.py $(BUILD_DIR)
 
 ## Build for production once, then validate-html, check-links, check-third-party and check-urls, plus check-schemas (what site.yml runs).
-site-check: check-schemas validate-html check-docs-headings check-links check-third-party check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-install-cta check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
+site-check: check-schemas validate-html check-docs-headings check-links check-third-party check-security-headers check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
 
 ## Production build, then fail if any built page or script links to /releases/latest/download (an axi release can hold Latest; build download URLs from data/download.json).
 check-download-links: site-build
 	python3 .github/scripts/check_download_links.py $(BUILD_DIR)
 
+## Production build, then fail if the built /download/ page's structure is wrong: setup step 1 (Mac, plus the Windows preview only with data/download.json windows), the Mac card's pinned version, the Windows card (preview or coming soon) and its waitlist form, the Blowhorn CLI and blowhorn-axi cards, or the Windows pointers card.
+check-download-page: site-build
+	python3 .github/scripts/check_download_page.py $(BUILD_DIR)
+
 ## Production build, then fail if a page shows more than one teal primary in its main content, or an old install label (issue #420), or if an "Enlist a computer" control is anything but the in-page button (issue #720). Docs are skipped; the home page is exempt from the single-primary limit (PRIMARY_EXEMPT), but not from old install labels or the Enlist rule.
 check-install-cta: site-build
 	python3 .github/scripts/check_install_cta.py $(BUILD_DIR)
+
+## Production build, then open every docs page in headless Chrome at real screen sizes from 1440x900 to 320x568 and fail if a page scrolls sideways, code in a table cell wraps, a table is narrower than the content column, a key (first) column is wider than its widest cell, a paragraph has no measure, or (at 1440px) the content column is under 800px or out of line with the header (DESIGN.md "Tables and wide content"); also if the article title starts below the top half of the first screen, the docs nav is open on load or has no "Docs menu" button below 992px, the inline "On this page" is missing below 1280px, or below 992px the opened menu is too tall, hides the current page or does not close on Escape (DESIGN.md "Docs navigation on narrow screens"). Needs Google Chrome or Chromium (CHROME_BIN to pick one).
+check-docs-layout: site-build
+	python3 .github/scripts/check_docs_layout.py $(BUILD_DIR)
 
 ## Production build, then fail if the Brand page links a kit zip the build does not publish, or states its size wrong.
 check-brand-kits: site-build
@@ -459,7 +485,7 @@ check-no-internal: site-build
 test-activity-feed:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/activity-feed.test.mjs
 
-## Unit tests for the download page's Windows waitlist form.
+## Unit tests for the download page's script: the Windows waitlist form, the setup step for the visitor's system, and the release lookup.
 test-download:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/download.test.mjs
 
@@ -480,7 +506,7 @@ test-support:
 	node --test signup-worker/worker.test.mjs assets/js/support-form.test.mjs
 
 ## The check-script tests that read a workflow file, so a workflow change can break them. They run in workflow-checks.yml, with the workflow lint. Any other test_*.py in .github/scripts is a site test and runs in site.yml (a new test defaults to the site).
-WORKFLOW_TESTS ?= test_build_dmg test_build_windows test_internal_catalog_mounts test_product_ci_run test_product_ci_tip test_release_desktop test_reuse_linux_gates test_site_preview test_sync_docs_workflow
+WORKFLOW_TESTS ?= test_build_dmg test_build_windows test_internal_catalog_mounts test_product_ci_run test_product_ci_tip test_publish_dmg_workflow test_release_desktop test_reuse_linux_gates test_site_preview test_sync_docs_workflow
 SITE_TESTS ?= $(filter-out $(WORKFLOW_TESTS),$(sort $(basename $(notdir $(wildcard .github/scripts/test_*.py)))))
 
 ## Unit tests for the check scripts that read a workflow file (WORKFLOW_TESTS). What workflow-checks.yml runs after the lint.
@@ -648,9 +674,13 @@ docs-sync-merge:
 # publish-dmg.yml steps. Each reads its inputs from the environment, as the
 # workflow sets them; see the script headers in .github/scripts/publish-dmg/.
 
-## publish-dmg step 1: validate IN_VERSION, IN_URL, IN_ARCH, IN_DRAFT, IN_NOTES into GITHUB_OUTPUT.
+## publish-dmg step 1: validate IN_VERSION, IN_URL, IN_ARCH, IN_DRAFT, IN_NOTES, IN_WINDOWS_RUN_ID into GITHUB_OUTPUT.
 dmg-resolve:
 	.github/scripts/publish-dmg/resolve.sh
+
+## publish-dmg step 1b: with WINDOWS_RUN_ID, verify that build-windows.yml run (version, desktop-v tag commit, build and smoke, sha256, signer) and stage its installer, .sha256 and Blowhorn-Preview.cer in dist/windows/; without it, do nothing.
+dmg-windows:
+	python3 .github/scripts/publish-dmg/windows.py
 
 ## publish-dmg step 2: download DMG_URL to dist/source.dmg over HTTPS (DMG_SOURCE_TOKEN only to GitHub hosts).
 dmg-download:
@@ -664,11 +694,11 @@ dmg-package:
 dmg-verify:
 	.github/scripts/publish-dmg/verify-macos.sh
 
-## publish-dmg step 4: create a draft GitHub Release VERSION from dist/ (never overwrites); when not staying a draft, wait for the CLI tarball then publish.
+## publish-dmg step 4: create a draft GitHub Release VERSION from dist/ (never overwrites), with dist/windows/ when staged and its digests read back; when not staying a draft, wait for the CLI tarball then publish.
 dmg-release:
 	.github/scripts/publish-dmg/release.sh
 
-## publish-dmg step 5: after a public release, pin data/download.json on master to VERSION and start site.yml (a draft, prerelease or older version changes nothing).
+## publish-dmg step 5: after a public release, pin data/download.json on master to VERSION (and its Windows installer when the release carries one) and start site.yml (a draft, prerelease or older version changes nothing).
 dmg-pin-download:
 	.github/scripts/publish-dmg/pin-download.sh
 
@@ -707,6 +737,7 @@ clean:
 	check-brand-kits \
 	check-naming \
 	check-download-links \
+	check-download-page \
 	check-feeds \
 	check-tips \
 	check-tells \
@@ -735,6 +766,7 @@ clean:
 	validate-html \
 	check-docs-headings \
 	check-third-party \
+	check-security-headers \
 	check-urls \
 	site-check \
 	check-no-internal \
@@ -770,6 +802,7 @@ clean:
 	build-dmg-encrypt-log \
 	build-dmg-log \
 	dmg-resolve \
+	dmg-windows \
 	dmg-download \
 	dmg-package \
 	dmg-verify \
