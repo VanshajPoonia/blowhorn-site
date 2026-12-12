@@ -27,7 +27,7 @@
   ],
   "wire_title": "Plug it into your assistant",
   "mcp_generator": true,
-  "wire_body": "Point your MCP client at Blowhorn's hosted server at https://mcp.blowhorn.ai. Streamable HTTP with OAuth 2.1 or Bearer token fallback. For Claude Code, one command connects it. Cursor, VS Code, and Claude Desktop configure in JSON.",
+  "wire_body": "Point your MCP client at Blowhorn's hosted server at https://mcp.blowhorn.ai. Streamable HTTP with OAuth 2.1 or Bearer token fallback. For Claude Code, one command connects it. Claude Desktop uses a custom connector. Cursor and VS Code can use JSON.",
   "wire_file": "terminal",
   "wire_lang": "bash",
   "wire_code": "claude mcp add --transport http blowhorn https://mcp.blowhorn.ai",

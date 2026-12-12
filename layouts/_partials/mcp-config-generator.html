@@ -25,9 +25,8 @@
 {{- $panes = $panes | append (dict "id" "vscode" "name" "VS Code" "inner" $vscodeInner) -}}
 
 {{- /* 4. Claude Desktop */ -}}
-{{- $claudeDeskCode := "{\n  \"mcpServers\": {\n    \"blowhorn\": {\n      \"type\": \"http\",\n      \"url\": \"https://mcp.blowhorn.ai\"\n    }\n  }\n}" -}}
-{{- $claudeDeskCard := partial "code-card.html" (dict "code" $claudeDeskCode "title" "claude_desktop_config.json" "lang" "json" "prompt" false) -}}
-{{- $claudeDeskInner := printf `%s<p class="caption muted">Open <b>Settings &gt; Developer &gt; Edit Config</b> in Claude Desktop, add to <code>claude_desktop_config.json</code>, save and restart.</p>` $claudeDeskCard -}}
+{{- $claudeDeskCard := partial "code-card.html" (dict "code" "https://mcp.blowhorn.ai" "title" "Server URL" "lang" "text" "prompt" false) -}}
+{{- $claudeDeskInner := printf `%s<p class="caption muted">In Claude Desktop, open <b>Plugins</b> (called <b>Customize</b> in some versions), then <b>Connectors</b>. Select <b>Add custom connector</b>. If you see an <b>Add</b> menu, choose <b>Custom</b>, then <b>Web</b>.</p><p class="caption muted">Name the connector <b>Blowhorn</b>, paste the URL above into the <b>Server URL</b> field, and follow the sign-in prompts.</p>` $claudeDeskCard -}}
 {{- $panes = $panes | append (dict "id" "claude-desktop" "name" "Claude Desktop" "inner" $claudeDeskInner) -}}
 
 {{- /* 5. Windsurf */ -}}
