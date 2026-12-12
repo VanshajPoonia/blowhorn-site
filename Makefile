@@ -163,7 +163,9 @@ SOURCE_DIR ?= product
 # The private blowhorn clone that config/internal/hugo.toml mounts
 # (module import github.com/blowhorn-ai/blowhorn, replaced with this directory).
 BLOWHORN_DIR ?= ../blowhorn
-BLOWHORN_ABS = $(abspath $(BLOWHORN_DIR))
+# Resolved by the shell: make's abspath splits its argument on spaces. If the
+# directory is missing the raw value is kept so check-blowhorn can name it.
+BLOWHORN_ABS := $(shell cd "$(BLOWHORN_DIR)" 2>/dev/null && pwd || printf '%s' "$(BLOWHORN_DIR)")
 BLOWHORN_MODULE := github.com/blowhorn-ai/blowhorn
 DOCS_DIR ?= content/en/docs
 # Where `make api-reference-export` writes the public API spec (the value of
