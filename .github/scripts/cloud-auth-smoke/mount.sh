@@ -19,7 +19,8 @@ grep " ${dmg}\$" SHA256SUMS.txt | shasum -a 256 -c -
 mkdir -p "$mount"
 hdiutil attach "$dmg" -nobrowse -readonly -noautoopen -mountpoint "$mount" >/dev/null
 engine="$mount/Blowhorn.app/Contents/Resources/engine"
-test -x "$engine/bin/python" || { echo "no bundled engine in $dmg" >&2; exit 1; }
+# 2.x bundles a Python engine, 3.0 a Rust one (bin/blowhorn, marked by RUST_ENGINE).
+{ test -x "$engine/bin/python" || { test -x "$engine/bin/blowhorn" && test -f "$engine/RUST_ENGINE"; }; } || { echo "no bundled engine in $dmg" >&2; exit 1; }
 version="${tag#v}"
 echo "release $tag: engine at $engine"
 if [ -n "${GITHUB_ENV:-}" ]; then
