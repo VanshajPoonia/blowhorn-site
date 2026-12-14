@@ -1,0 +1,12 @@
+[package]
+name = "cloud-auth-smoke"
+version = "0.1.0"
+edition = "2024"
+description = "Drives the shipped Blowhorn CLI's Cloud sign-in end to end for cloud-auth-smoke.yml"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "cookies", "rustls-tls"] }
+serde_json = "1"

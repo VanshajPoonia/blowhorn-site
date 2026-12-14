@@ -96,7 +96,15 @@ include .github/build/Makefile.show-help.mk
 #   test-internal-worker
 #                      Unit tests for the internal Worker's Access token check.
 #   test-scripts       Unit tests for the check scripts in .github/scripts/: test-scripts-site
-#                      (site.yml) then test-scripts-workflows (workflow-checks.yml).
+#                      (site.yml), then test-scripts-workflows and test-cloud-auth-smoke
+#                      (workflow-checks.yml).
+#   test-cloud-auth-smoke
+#                      cargo fmt --check, clippy with -D warnings and the unit tests of
+#                      the Cloud auth smoke driver (a Rust crate). Outside CI it is
+#                      skipped with a note when cargo is missing.
+#   cloud-auth-smoke-build
+#                      Release build of the Cloud auth smoke driver, before any
+#                      cloud-auth-smoke.yml step that gets the smoke secrets.
 #   workflow-check     actionlint on this repository's workflows.
 #   pr-guards          Docs-sync pairing and em dash guard for pull requests
 #                      (pr-guards.yml).
@@ -547,8 +555,8 @@ test-scripts-workflows:
 test-scripts-site: test-internal-worker test-activity-feed test-download test-asset-catalog test-image-lightbox test-platforms-clip test-proof-rotation test-support test-build-windows test-resources test-pagefind-search
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
-## Every check-script test: test-scripts-site, then test-scripts-workflows.
-test-scripts: test-scripts-site test-scripts-workflows
+## Every check-script test: test-scripts-site, then test-scripts-workflows and the Cloud auth smoke driver's checks.
+test-scripts: test-scripts-site test-scripts-workflows test-cloud-auth-smoke
 
 ## Mark a Copilot draft PR ready and approve pending runs for its current head. Requires GH_TOKEN, GITHUB_REPOSITORY and PR_NUMBER.
 copilot-pr-handle:
@@ -620,6 +628,21 @@ dmg-check:
 ## Download and mount a release DMG for the Cloud auth smoke (macOS): make cloud-auth-smoke-mount [RELEASE_TAG=v1.24.0]
 cloud-auth-smoke-mount:
 	.github/scripts/cloud-auth-smoke/mount.sh
+
+## The Cloud auth smoke driver: a Rust crate whose rust-toolchain.toml pins its toolchain, so cargo runs from its folder.
+CLOUD_AUTH_SMOKE_DIR = .github/scripts/cloud-auth-smoke
+
+## Build the Cloud auth smoke driver. cloud-auth-smoke.yml runs it before any step that gets the smoke secrets.
+cloud-auth-smoke-build:
+	cd $(CLOUD_AUTH_SMOKE_DIR) && cargo build --release --locked
+
+## Format check, clippy and unit tests for the Cloud auth smoke driver (no network, no secrets). What workflow-checks.yml runs.
+test-cloud-auth-smoke:
+	@if ! command -v cargo >/dev/null 2>&1; then \
+	  if [ -n "$(CI)" ]; then echo "test-cloud-auth-smoke: cargo is not on PATH" >&2; exit 1; fi; \
+	  echo "skip test-cloud-auth-smoke: cargo is not on PATH (workflow-checks.yml runs it)"; exit 0; \
+	fi; \
+	cd $(CLOUD_AUTH_SMOKE_DIR) && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
 
 ## The last release before the cloud.blowhorn.ai default and the sign-out revoke fix:
 ## up to it, those two checks warn instead of failing.
@@ -847,6 +870,8 @@ clean:
 	dmg-check \
 	cloud-auth-smoke \
 	cloud-auth-smoke-mount \
+	cloud-auth-smoke-build \
+	test-cloud-auth-smoke \
 	product-ci \
 	product-ci-log \
 	build-dmg-encrypt-log \
