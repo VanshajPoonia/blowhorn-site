@@ -3,8 +3,9 @@ name: Cloud auth smoke
 # Signs in to Blowhorn Cloud end to end with the Blowhorn CLI a user actually
 # gets: the bundled engine inside the newest public DMG release of this
 # repository. No browser and no private code: the driver
-# (.github/scripts/cloud-auth-smoke/drive.py) plays the person's part over
-# HTTPS with a throwaway email and password test account.
+# (.github/scripts/cloud-auth-smoke, a small Rust crate built in this job)
+# plays the person's part over HTTPS with a throwaway email and password test
+# account.
 #
 #   signin  - auth login (loopback), auth status, auth logout, and the revoked
 #             API token must then be refused by Cloud
@@ -62,6 +63,34 @@ jobs:
       RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The smoke driver is a Rust crate; rust-toolchain.toml in its folder pins the toolchain.
+      - name: Install rustup if the runner lacks it
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          fi
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Install the smoke driver's pinned Rust toolchain
+        working-directory: .github/scripts/cloud-auth-smoke
+        run: rustup toolchain install
+
+      - name: Cache the smoke driver's crates and build
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            .github/scripts/cloud-auth-smoke/target
+          key: cloud-auth-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/cloud-auth-smoke/Cargo.lock', '.github/scripts/cloud-auth-smoke/rust-toolchain.toml') }}
+          restore-keys: |
+            cloud-auth-smoke-${{ runner.os }}-${{ runner.arch }}-
+
+      # Built before any step that gets the smoke secrets; those steps only run it.
+      - name: Build the driver
+        run: make cloud-auth-smoke-build
 
       - name: Download and mount the release DMG
         env:
