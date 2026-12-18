@@ -631,6 +631,8 @@ cloud-auth-smoke-mount:
 
 ## The Cloud auth smoke driver: a Rust crate whose rust-toolchain.toml pins its toolchain, so cargo runs from its folder.
 CLOUD_AUTH_SMOKE_DIR = .github/scripts/cloud-auth-smoke
+## The release binary cloud-auth-smoke-build makes, relative to CLOUD_AUTH_SMOKE_DIR.
+CLOUD_AUTH_SMOKE_BIN = target/release/cloud-auth-smoke
 
 ## Build the Cloud auth smoke driver. cloud-auth-smoke.yml runs it before any step that gets the smoke secrets.
 cloud-auth-smoke-build:
@@ -651,17 +653,19 @@ CLOUD_URL ?= https://cloud.blowhorn.ai
 
 ## Sign in to Blowhorn Cloud with a release's bundled CLI, played by the Rust driver in CLOUD_AUTH_SMOKE_DIR:
 ## make cloud-auth-smoke CHECK=signin|signup|default ENGINE=<.../Contents/Resources/engine>
+## It runs the prebuilt binary and never cargo, which keeps builds out of the steps that get the smoke secrets.
 cloud-auth-smoke:
 	@test -n "$(ENGINE)" || (echo "usage: make cloud-auth-smoke CHECK=signin|signup|default ENGINE=<Blowhorn.app/Contents/Resources/engine>"; exit 1)
 	@engine="$$(cd "$(ENGINE)" && pwd)" || exit 1; \
 	predates=0; if [ -n "$(BLOWHORN_VERSION)" ] && \
 	  [ "$$(printf '%s\n%s\n' "$(BLOWHORN_VERSION)" "$(CLOUD_FIXES_AFTER)" | sort -V | tail -1)" = "$(CLOUD_FIXES_AFTER)" ]; then predates=1; fi; \
 	cd $(CLOUD_AUTH_SMOKE_DIR) || exit 1; \
+	test -x $(CLOUD_AUTH_SMOKE_BIN) || { echo "cloud-auth-smoke: no driver at $(CLOUD_AUTH_SMOKE_DIR)/$(CLOUD_AUTH_SMOKE_BIN); run make cloud-auth-smoke-build first" >&2; exit 1; }; \
 	if [ "$(CHECK)" = default ] && [ $$predates = 1 ]; then \
-	  cargo run --release --locked --quiet -- default --engine "$$engine" --cloud "$(CLOUD_URL)" || \
+	  ./$(CLOUD_AUTH_SMOKE_BIN) default --engine "$$engine" --cloud "$(CLOUD_URL)" || \
 	  echo "::warning::Blowhorn $(BLOWHORN_VERSION) predates the cloud.blowhorn.ai default; this check fails from the next release"; \
 	else \
-	  BLOWHORN_PREDATES_CLOUD_FIXES=$$predates cargo run --release --locked --quiet -- $(CHECK) --engine "$$engine" --cloud "$(CLOUD_URL)" $(if $(SIGNUP_TAG),--signup-tag $(SIGNUP_TAG)); \
+	  BLOWHORN_PREDATES_CLOUD_FIXES=$$predates ./$(CLOUD_AUTH_SMOKE_BIN) $(CHECK) --engine "$$engine" --cloud "$(CLOUD_URL)" $(if $(SIGNUP_TAG),--signup-tag $(SIGNUP_TAG)); \
 	fi
 
 ## Run the private product repository's CI on a checkout of it, printing only step results,
